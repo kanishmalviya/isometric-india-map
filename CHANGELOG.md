@@ -13,6 +13,10 @@ First public version.
 - The interactive map is now called IndiaScape.
 - Previously saved sound, minimap and Lite mode settings reset once as part of the rename.
 
+### Fixed
+
+- On phones, the World panel's time slider and season buttons no longer spill outside the panel, and the Sound panel no longer crowds the search bar.
+
 ### Added
 
 - A 3D isometric map of every state and union territory with biome-based
