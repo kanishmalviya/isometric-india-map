@@ -1,0 +1,51 @@
+{
+  "name": "india-game-map",
+  "version": "1.0.0",
+  "description": "Gamified, interactive 3D map of India built with Three.js and open data",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "data": "node scripts/build-data.mjs",
+    "lint": "biome lint .",
+    "fmt": "biome format --write .",
+    "check": "biome check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify": "npm run check && npm test && npm run build"
+  },
+  "keywords": [
+    "india",
+    "map",
+    "threejs",
+    "3d",
+    "game",
+    "isometric",
+    "geojson",
+    "vite"
+  ],
+  "author": "kanishmalviya",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kanishmalviya/isometric-india-map.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kanishmalviya/isometric-india-map/issues"
+  },
+  "homepage": "https://github.com/kanishmalviya/isometric-india-map#readme",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "mapshaper": "0.8.10",
+    "vite": "8.3.8",
+    "vitest": "5.1.2"
+  }
+}

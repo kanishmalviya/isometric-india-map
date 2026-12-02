@@ -1,0 +1,121 @@
+# India Quest – Interactive Game Map of India
+
+A gamified, Clash of Clans–style 3D map of India that you can pan and zoom like Google Maps. It is built with [Three.js](https://threejs.org) and free open data.
+
+**Play it:** [kanishmalviya.github.io/isometric-india-map](https://kanishmalviya.github.io/isometric-india-map/)
+
+<!-- Add a screenshot or GIF here, e.g. ![India Quest](docs/screenshot.png) -->
+
+## Requirements
+
+- [Node.js](https://nodejs.org) `^22.12.0`, `^24.0.0` or `>=26.0.0` (required by Vite and Vitest), with npm.
+- A modern browser with WebGL (Chrome, Edge, Firefox or Safari).
+
+## Run
+
+```bash
+git clone https://github.com/kanishmalviya/isometric-india-map.git
+cd isometric-india-map
+npm install
+npm run dev        # http://127.0.0.1:5173
+npm run build      # production build -> dist/
+npm run preview    # serve the production build
+npm run verify     # lint, format check, unit tests and build (what CI runs)
+npm run data       # (optional) rebuild public/data/*.json from source datasets
+```
+
+`npm run data` downloads the source datasets into `raw/`, which is a git-ignored download cache. The source URLs are pinned to fixed upstream commits. It then simplifies the data with mapshaper. The generated JSON files are already in `public/data/`, so you only need this step to refresh the data.
+
+The dev server listens on `127.0.0.1` only. To test on a phone on the same network, run `npx vite --host` (this exposes the server to your local network).
+
+### Deploy
+
+`npm run build` creates a fully static site in `dist/` with relative paths (`base: './'`). Every push to `main` deploys it to GitHub Pages through `.github/workflows/pages.yml` (set **Settings → Pages → Source** to **GitHub Actions** once). You can also host `dist/` on Netlify, Vercel or any static file server; no backend is needed.
+
+## Controls
+
+| Action | Input |
+| --- | --- |
+| Pan | Drag (mouse / one finger), WASD or arrow keys |
+| Zoom | Mouse wheel, pinch, `+` / `−` buttons |
+| Zoom in / out at a point | Double-click (Shift + double-click zooms out) |
+| Select a state, city or landmark | Click it, or click its label |
+| Search | `/` focuses the search box, Enter flies to the match |
+| Close card / clear | Esc |
+| Jump anywhere | Tap the small minimap tile (bottom left) or ⤢ to expand it, then click a spot; ⤡ shrinks it (the size is remembered). While a place card is open the minimap hides; 🗺️ brings it back |
+| Rotate the map | Right-drag (or Ctrl/Alt + drag), `Q` / `E`, or a two-finger twist |
+| Face north | Click the compass or press `N` |
+| Reset view | Reset button, `0` or `Home` |
+| Zoom out (touch) | Two-finger tap; double-tap zooms in |
+| Mute / unmute | `M` or the 🔊 button |
+| Toggle layers | Layers panel (cities, landmarks, rivers, trees, labels) |
+
+## Features
+
+- Every state and UT is a raised, tiled plateau seen through an isometric, tilted orthographic camera. Each one has a biome-based palette: desert, forest, snow, plains and more.
+- The Himalayas, rivers, the ocean, and procedural trees and rocks.
+- States, capitals and major cities appear as game "bases" in 3D.
+- Procedural 3D landmarks, such as the Taj Mahal, India Gate and Gateway of India.
+- Labels change with zoom, from states to cities to landmarks, and avoid overlapping each other.
+- Info cards, search, a minimap and a layers panel.
+
+### Living world
+
+- **Moving life:** cargo ships on coastal sea lanes, fishing dhows, flocks of birds over forests and wetlands, trains on seven main rail lines, and drifting clouds that cast shadows.
+- **Day and night:** a sunrise sweep on load, a time-of-day slider with ▶ auto-play (one day every 90 seconds), glowing city and town lights at night, and lighthouse beams.
+- **Seasons and weather:** Summer, Monsoon, Autumn and Winter buttons. They shift the fields between golden and lush green and change the Himalayan snow cover. Monsoon brings rain and grey clouds, winter brings snowfall in the mountains, and a heat haze sits over the Thar desert.
+- **Rivers and ocean:** animated, flowing rivers with name labels (Ganga, Brahmaputra, Godavari and more), a shimmering wave ocean, and the Andaman & Nicobar and Lakshadweep islands as small clickable isles with lagoons and palms.
+- The layers panel has 🚂 Life, 🌧️ Weather and 💡 City lights toggles.
+
+### Polish
+
+- **Sound:** all audio is generated live with the Web Audio API (no audio files). There is a tanpura drone with Raag Bhupali plucks as music, plus ambience that follows the view: waves over the ocean, wind in the mountains, birds over forests, rain in the monsoon and crickets at night. Clicks, zooms, selections and fly-tos have their own sounds. The 🔊 popover has master, music, ambience and effects sliders, saved in your browser.
+- **Compass and reset:** the compass needle follows the map rotation; clicking it snaps back to north. Reset also faces north.
+- **Mobile:** smoother pinch zoom anchored between the fingers, twist to rotate, double-tap and two-finger tap zoom, bigger buttons and a compact, expandable minimap.
+- **Any screen:** the controls scale with the screen (phones, tablets, laptops and TVs), respect notches/safe areas, rearrange for short landscape screens and show focus rings for keyboard or TV-remote navigation.
+- **Lite mode:** a ⚡ toggle in the Layers panel lowers resolution and drops shadows, rain and some moving life. It switches on automatically on low-end devices or if the frame rate stays low (with an Undo).
+- **Share links:** the address keeps track of the view, like Google Maps: `#@lat,lon,zoomz,bearingb[,place][,t=hour],s=season`. The 🔗 button copies it, and opening the link restores the same spot, rotation, selected place, time and season.
+- **Postcards:** the 📸 button renders the current view as a framed "Greetings from …" postcard PNG with labels and a stamp. You can download it or use your device's share sheet.
+
+## Project structure
+
+```
+index.html              HUD markup (buttons, panels, minimap, cards)
+public/data/            Pre-built GeoJSON (states, outline, rivers, neighbours)
+public/fonts/           Lilita One font + its OFL license
+scripts/build-data.mjs  Downloads and simplifies the source data (npm run data)
+src/
+  main.js               App entry: loads data, builds the world, wires everything up
+  geo.js                Lon/lat <-> world projection helpers
+  places.js             Curated cities, landmarks and state facts
+  share.js              Share-link (URL hash) parsing and formatting
+  postcard.js           Postcard PNG rendering
+  perf.js               Lite mode and frame-rate watchdog
+  style.css             All HUD styling and responsive layout
+  audio/sound.js        Procedural music, ambience and effects (Web Audio)
+  camera/controls.js    Pan, zoom, rotate, touch gestures and fly-to
+  ui/ui.js              HUD logic: cards, search, minimap, layers, settings
+  ui/labels.js          Zoom-aware HTML labels with collision culling
+  world/                Terrain, biomes, models, props, rivers, environment and moving life
+  *.test.js             Vitest unit tests, next to the module they cover
+```
+
+## Contributing and security
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, coding conventions and the pull request process, [AGENTS.md](AGENTS.md) for the project's conventions in one page, and [CHANGELOG.md](CHANGELOG.md) for what changed.
+
+To report a vulnerability, follow [SECURITY.md](SECURITY.md) rather than opening a public issue.
+
+## Data & credits
+
+- State and UT boundaries and the India outline: [DataMeet](https://github.com/datameet/maps) – [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Rivers and neighbouring countries: [Natural Earth](https://www.naturalearthdata.com) (India point-of-view edition) – public domain.
+- Cities, landmarks and state facts: curated by hand in `src/places.js`. Populations are Census of India 2011 figures.
+- Font: [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano – [SIL Open Font License 1.1](public/fonts/OFL.txt).
+- Rendering: [Three.js](https://threejs.org) (MIT). Build tooling: [Vite](https://vite.dev), [mapshaper](https://github.com/mbloch/mapshaper), [Biome](https://biomejs.dev) and [Vitest](https://vitest.dev).
+
+Boundaries are shown as provided by the source data and are for illustrative purposes only. This is not an official map, and it makes no claim about the authenticity or accuracy of international boundaries.
+
+## License
+
+The source code is released under the [MIT License](LICENSE). Bundled data and the font keep their own licenses, listed above.

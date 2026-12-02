@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>India Quest – Interactive Game Map of India</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%B0%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="scene"></div>
+      <div id="labels"></div>
+
+      <header class="topbar">
+        <div class="logo"><span>India Quest</span></div>
+        <div class="search panel">
+          <span class="search-icon">🔍</span>
+          <input id="search" type="text" placeholder="Search states, cities, landmarks…" autocomplete="off" spellcheck="false" />
+          <ul id="results" hidden></ul>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn top-btn" id="sound-btn" title="Sound" aria-label="Sound settings">🔊</button>
+          <button type="button" class="btn top-btn" id="share-link" title="Copy a link to this view" aria-label="Copy link">🔗</button>
+          <button type="button" class="btn top-btn" id="postcard-btn" title="Make a postcard" aria-label="Make a postcard">📸</button>
+        </div>
+      </header>
+
+      <div class="sound-pop panel" id="sound-pop" hidden>
+        <div class="panel-title">Sound</div>
+        <label class="sound-row"><input type="checkbox" id="snd-enabled" /><span>Sound on</span></label>
+        <label class="sound-row"><span>🔈 Master</span><input type="range" data-snd="master" min="0" max="1" step="0.01" /></label>
+        <label class="sound-row"><span>🎵 Music</span><input type="range" data-snd="music" min="0" max="1" step="0.01" /></label>
+        <label class="sound-row"><span>🌊 Ambience</span><input type="range" data-snd="ambience" min="0" max="1" step="0.01" /></label>
+        <label class="sound-row"><span>👆 Effects</span><input type="range" data-snd="sfx" min="0" max="1" step="0.01" /></label>
+      </div>
+
+      <aside class="layers panel" id="layers">
+        <div class="panel-title">Layers</div>
+        <label><input type="checkbox" data-layer="cities" checked /><span>🏘️ Cities</span></label>
+        <label><input type="checkbox" data-layer="landmarks" checked /><span>🛕 Landmarks</span></label>
+        <label><input type="checkbox" data-layer="rivers" checked /><span>🌊 Rivers</span></label>
+        <label><input type="checkbox" data-layer="trees" checked /><span>🌳 Forests</span></label>
+        <label><input type="checkbox" data-layer="labels" checked /><span>🏷️ Labels</span></label>
+        <label><input type="checkbox" data-layer="life" checked /><span>🚂 Life</span></label>
+        <label><input type="checkbox" data-layer="weather" checked /><span>🌧️ Weather</span></label>
+        <label><input type="checkbox" data-layer="lights" checked /><span>💡 City lights</span></label>
+        <label class="lite-row" title="Fewer effects for slower devices"><input type="checkbox" id="lite-toggle" /><span>⚡ Lite mode</span></label>
+      </aside>
+
+      <aside class="world panel" id="world">
+        <div class="world-head">
+          <div class="panel-title">World</div>
+          <span class="world-clock" id="world-clock">🌅 05:00</span>
+        </div>
+        <div class="world-time">
+          <button type="button" class="mini-btn" id="world-auto" title="Play the day/night cycle">▶</button>
+          <input type="range" id="world-time" min="0" max="24" step="0.05" value="5" aria-label="Time of day" />
+        </div>
+        <div class="world-seasons" id="world-seasons">
+          <button type="button" data-season="summer" title="Summer: golden fields, Thar haze">☀️</button>
+          <button type="button" data-season="monsoon" title="Monsoon: rain and lush green">🌧️</button>
+          <button type="button" data-season="autumn" title="Autumn: harvest gold">🍂</button>
+          <button type="button" data-season="winter" title="Winter: Himalayan snowfall" class="on">❄️</button>
+        </div>
+      </aside>
+
+      <div class="zoom-controls">
+        <button type="button" class="btn compass" id="compass" title="Face north (N)" aria-label="Compass: face north"><span class="compass-needle" id="compass-needle"><i class="n"></i><i class="s"></i></span><b>N</b></button>
+        <button type="button" class="btn" id="zoom-in" title="Zoom in (+)">+</button>
+        <button type="button" class="btn" id="zoom-out" title="Zoom out (−)">−</button>
+        <button type="button" class="btn" id="reset" title="Show all of India, facing north">⌂</button>
+        <button type="button" class="btn mm-toggle" id="mm-toggle" title="Show mini-map" aria-label="Close the info card and show the mini-map">🗺️</button>
+      </div>
+
+      <div class="minimap panel" id="minimap-box">
+        <canvas id="minimap" width="180" height="200" title="Tap to expand the mini-map"></canvas>
+        <button type="button" class="mm-size" id="mm-size" title="Expand mini-map" aria-label="Expand mini-map" aria-expanded="false">⤢</button>
+      </div>
+
+      <div id="toast" class="toast" hidden><span id="toast-msg"></span><button type="button" class="mini-btn" id="toast-action" hidden></button></div>
+
+      <div id="postcard" class="postcard-modal" hidden>
+        <div class="postcard-box panel">
+          <button type="button" class="card-close" id="pc-close" title="Close">✕</button>
+          <div class="panel-title">Your postcard</div>
+          <div class="postcard-frame"><img id="postcard-img" alt="Postcard of the current map view" /></div>
+          <div class="postcard-actions">
+            <!-- biome-ignore lint/a11y/useValidAnchor: ui.js sets href to the rendered postcard -->
+            <a class="btn btn-gold" id="pc-download" download="india-quest-postcard.png">⬇ Download</a>
+            <button type="button" class="btn btn-gold" id="pc-share" hidden>📤 Share</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="card" class="card" hidden>
+        <button type="button" class="card-close" id="card-close" title="Close">✕</button>
+        <!-- biome-ignore lint/a11y/useHeadingContent: ui.js fills the title when a place is selected -->
+        <div class="card-banner"><span class="card-icon" id="card-icon"></span><div><div class="card-kicker" id="card-kicker"></div><h2 id="card-title"></h2></div></div>
+        <div class="card-body" id="card-body"></div>
+        <button type="button" class="btn btn-gold" id="card-fly">Visit ➜</button>
+      </div>
+
+      <div id="tooltip" class="tooltip" hidden></div>
+
+      <div id="loading"><div class="loading-box"><div class="spinner"></div><div>Building India…</div></div></div>
+
+      <footer class="attribution">
+        Boundaries: <a href="https://github.com/datameet/maps" target="_blank" rel="noopener">DataMeet India</a> (CC BY 4.0) ·
+        Rivers &amp; neighbours: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (public domain) ·
+        Stylised map, not to scale for administrative use
+      </footer>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

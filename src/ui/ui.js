@@ -1,0 +1,516 @@
+import * as THREE from 'three';
+import { polygonsOf, toWorld } from '../geo.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const TIER = { national: ['National Capital', '👑'], capital: ['State Capital', '🏛️'], major: ['Major City', '🏙️'] };
+
+function setupWorld(env) {
+  const slider = $('world-time'),
+    clock = $('world-clock'),
+    auto = $('world-auto');
+  const icon = (h) => (h < 5 || h >= 19.5 ? '🌙' : h < 7.5 ? '🌅' : h < 17 ? '☀️' : '🌇');
+  let shown = -1;
+  env.env.onHour = (h) => {
+    const m = Math.floor(h * 60) % 1440;
+    if (m === shown) return;
+    shown = m;
+    clock.textContent = `${icon(h)} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    if (document.activeElement !== slider) slider.value = h;
+  };
+  slider.addEventListener('input', () => {
+    env.setHour(+slider.value);
+    env.setAuto(false);
+    auto.classList.remove('on');
+    auto.textContent = '▶';
+  });
+  auto.addEventListener('click', () => {
+    const on = !env.env.auto;
+    env.setAuto(on);
+    auto.classList.toggle('on', on);
+    auto.textContent = on ? '⏸' : '▶';
+  });
+  const buttons = document.querySelectorAll('#world-seasons [data-season]');
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      env.setSeason(b.dataset.season);
+      for (const o of buttons) o.classList.toggle('on', o === b);
+    });
+  }
+  // Re-sync controls after the world state changes from outside (e.g. a shared link).
+  return () => {
+    for (const o of buttons) o.classList.toggle('on', o.dataset.season === env.env.season);
+    auto.classList.toggle('on', env.env.auto);
+    auto.textContent = env.env.auto ? '⏸' : '▶';
+    slider.value = env.env.hour;
+  };
+}
+
+export function setupUI(ctx) {
+  const { controls, data, places, onSelect, onLayer } = ctx;
+
+  // ---------- responsive HUD scale ----------
+  const rootStyle = document.documentElement.style;
+  const foot = document.querySelector('.attribution');
+  const app = $('app');
+  function layoutHUD() {
+    const w = window.innerWidth,
+      h = window.innerHeight;
+    const vmin = Math.min(w, h);
+    // Fluid scale: ~0.8 on phones, ~1 on laptops, up to 1.8 on 4K TVs.
+    const ui = Math.min(1.8, Math.max(0.8, 0.55 + vmin * 0.0005));
+    const fh = foot ? foot.offsetHeight : 22;
+    rootStyle.setProperty('--ui', ui.toFixed(3));
+    rootStyle.setProperty('--hud-w', `${(w / ui).toFixed(1)}px`);
+    rootStyle.setProperty('--hud-h', `${(h / ui).toFixed(1)}px`);
+    rootStyle.setProperty('--foot', `${(fh / ui).toFixed(1)}px`);
+    rootStyle.setProperty('--foot-px', `${fh}px`);
+  }
+  layoutHUD();
+  window.addEventListener('resize', layoutHUD);
+  if (foot && 'ResizeObserver' in window) new ResizeObserver(layoutHUD).observe(foot);
+
+  // ---------- info card ----------
+  const card = $('card');
+  let cardTarget = null;
+  function showCard(entry) {
+    app.classList.toggle('card-open', !!entry);
+    if (!entry) {
+      card.hidden = true;
+      cardTarget = null;
+      return;
+    }
+    cardTarget = entry;
+    const d = entry.data;
+    let kicker, icon, body;
+    if (entry.kind === 'state') {
+      const info = d.info || {};
+      kicker = info.type || 'Region';
+      icon = info.type === 'Union Territory' ? '🏳️' : '🚩';
+      body = `<dl class="stats"><dt>Capital</dt><dd>${esc(info.capital ?? '—')}</dd><dt>Population</dt><dd>${esc(info.pop ?? '—')} <small>(2011)</small></dd><dt>Area</dt><dd>${Math.round(d.areaKm ?? 0).toLocaleString('en-IN')} km²</dd></dl><p>${esc(info.known ?? '')}</p>`;
+    } else if (entry.kind === 'city') {
+      [kicker, icon] = TIER[d.tier];
+      body = `<dl class="stats"><dt>State / UT</dt><dd>${esc(d.state)}</dd><dt>Location</dt><dd>${d.lat.toFixed(2)}°N, ${d.lon.toFixed(2)}°E</dd></dl><p>${esc(d.info)}</p>`;
+    } else {
+      kicker = d.type === 'tiger' || d.type === 'rhino' ? 'Wildlife' : 'Landmark';
+      icon = d.icon;
+      body = `<dl class="stats"><dt>Where</dt><dd>${esc(d.place)}</dd><dt>Location</dt><dd>${d.lat.toFixed(2)}°N, ${d.lon.toFixed(2)}°E</dd></dl><p>${esc(d.desc)}</p>`;
+    }
+    $('card-kicker').textContent = kicker;
+    $('card-icon').textContent = icon;
+    $('card-title').textContent = d.name;
+    $('card-body').innerHTML = body;
+    card.hidden = false;
+    card.style.animation = 'none';
+    void card.offsetWidth;
+    card.style.animation = '';
+  }
+  $('card-close').addEventListener('click', () => onSelect(null));
+  $('card-fly').addEventListener('click', () => cardTarget && flyToEntry(cardTarget));
+
+  function flyToEntry(entry) {
+    const [x, z] = entry.world;
+    ctx.sound?.sfx('fly');
+    controls.flyTo(x, z, entry.zoom);
+  }
+
+  // ---------- search ----------
+  const index = [
+    ...data.states.features.map((f) => ({
+      kind: 'state',
+      name: f.properties.name,
+      sub: places.STATE_INFO[f.properties.name]?.type ?? 'Region',
+      icon: '🚩',
+    })),
+    ...places.CITIES.map((c) => ({ kind: 'city', name: c.name, sub: c.state, icon: TIER[c.tier][1] })),
+    ...places.LANDMARKS.map((l) => ({ kind: 'landmark', name: l.name, sub: l.place, icon: l.icon })),
+  ];
+  const input = $('search');
+  const list = $('results');
+  let hits = [];
+  let active = 0;
+  function render() {
+    const q = input.value.trim().toLowerCase();
+    if (!q) {
+      list.hidden = true;
+      return;
+    }
+    hits = index
+      .map((it) => {
+        const n = it.name.toLowerCase();
+        const i = n.indexOf(q);
+        const score = n === q ? 0 : i === 0 ? 1 : i > 0 ? 2 : it.sub.toLowerCase().includes(q) ? 3 : -1;
+        return { it, score };
+      })
+      .filter((h) => h.score >= 0)
+      .sort((a, b) => a.score - b.score || a.it.name.localeCompare(b.it.name))
+      .slice(0, 9)
+      .map((h) => h.it);
+    active = 0;
+    list.innerHTML = hits.length
+      ? hits
+          .map(
+            (h, i) =>
+              `<li data-i="${i}" class="${i === 0 ? 'active' : ''}"><span>${h.icon}</span><span>${esc(h.name)}</span><small>${esc(h.sub)}</small></li>`,
+          )
+          .join('')
+      : '<li><span>🤷</span><span>No places found</span></li>';
+    list.hidden = false;
+  }
+  function choose(h) {
+    if (!h) return;
+    input.value = '';
+    list.hidden = true;
+    input.blur();
+    const entry = ctx.lookup(h.kind, h.name);
+    if (entry) {
+      onSelect(entry);
+      flyToEntry(entry);
+    }
+  }
+  input.addEventListener('input', render);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      active = (active + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length);
+      for (const [i, li] of [...list.children].entries()) li.classList.toggle('active', i === active);
+    } else if (e.key === 'Enter') choose(hits[active]);
+    else if (e.key === 'Escape') {
+      input.value = '';
+      list.hidden = true;
+      input.blur();
+    }
+  });
+  list.addEventListener('pointerdown', (e) => {
+    const li = e.target.closest('li[data-i]');
+    if (li) {
+      e.preventDefault();
+      choose(hits[+li.dataset.i]);
+    }
+  });
+  input.addEventListener('blur', () => setTimeout(() => (list.hidden = true), 150));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== input) {
+      e.preventDefault();
+      input.focus();
+    }
+  });
+
+  // ---------- layers & buttons ----------
+  const layers = {};
+  for (const cb of document.querySelectorAll('[data-layer]')) {
+    layers[cb.dataset.layer] = cb.checked;
+    cb.addEventListener('change', () => {
+      layers[cb.dataset.layer] = cb.checked;
+      onLayer(cb.dataset.layer, cb.checked);
+    });
+  }
+  $('zoom-in').addEventListener('click', () => controls.zoomBy(2));
+  const syncWorld = setupWorld(ctx.env);
+  $('zoom-out').addEventListener('click', () => controls.zoomBy(0.5));
+  $('reset').addEventListener('click', () => {
+    onSelect(null);
+    controls.flyTo(ctx.home.x, ctx.home.z, ctx.home.zoom, 1400, 0);
+  });
+
+  // ---------- compass ----------
+  const compass = $('compass'),
+    needle = $('compass-needle');
+  compass.addEventListener('click', () => controls.resetNorth());
+  const pc = new THREE.Vector3(),
+    pn = new THREE.Vector3();
+  let needleDeg = NaN;
+  function updateCompass() {
+    // Project a point due north of the view centre to find "up" on screen.
+    pc.copy(controls.target).project(controls.camera);
+    pn.copy(controls.target).add({ x: 0, y: 0, z: -20 }).project(controls.camera);
+    const aspect = controls.dom.clientWidth / Math.max(1, controls.dom.clientHeight);
+    const deg = (Math.atan2((pn.x - pc.x) * aspect, pn.y - pc.y) * 180) / Math.PI;
+    if (Math.abs(deg - needleDeg) < 0.2) return;
+    needleDeg = deg;
+    needle.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+    compass.classList.toggle('north', Math.abs(deg) < 1);
+  }
+  updateCompass();
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement) return;
+    if (e.key === '0' || e.key === 'Home') $('reset').click();
+  });
+
+  // ---------- sound popover ----------
+  const sound = ctx.sound;
+  const pop = $('sound-pop'),
+    sndBtn = $('sound-btn'),
+    sndOn = $('snd-enabled');
+  const sliders = [...pop.querySelectorAll('[data-snd]')];
+  function syncSound() {
+    const st = sound.settings;
+    sndOn.checked = st.enabled;
+    for (const s of sliders) s.value = st[s.dataset.snd];
+    sndBtn.textContent = st.enabled ? '🔊' : '🔇';
+    sndBtn.classList.toggle('muted', !st.enabled);
+    pop.classList.toggle('off', !st.enabled);
+  }
+  syncSound();
+  sndBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    pop.hidden = !pop.hidden;
+  });
+  sndOn.addEventListener('change', () => {
+    sound.set('enabled', sndOn.checked);
+    syncSound();
+  });
+  for (const s of sliders) s.addEventListener('input', () => sound.set(s.dataset.snd, +s.value));
+  document.addEventListener('pointerdown', (e) => {
+    if (!pop.hidden && !pop.contains(e.target) && e.target !== sndBtn) pop.hidden = true;
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+    if (e.key === 'm' || e.key === 'M') {
+      sound.set('enabled', !sound.settings.enabled);
+      syncSound();
+    }
+  });
+
+  // Click and toggle sounds for the HUD (zoom and compass have their own).
+  const SILENT = new Set(['zoom-in', 'zoom-out', 'compass', 'postcard-btn', 'reset', 'card-fly']);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button, #results li, a.btn');
+    if (b && !SILENT.has(b.id)) sound.sfx('click');
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.type === 'checkbox') sound.sfx('toggle', e.target.checked);
+  });
+
+  // ---------- lite mode ----------
+  const perf = ctx.perf;
+  const lite = $('lite-toggle');
+  lite.checked = perf.state.lite;
+  lite.addEventListener('change', () => perf.set(lite.checked));
+  perf.onChange((on) => (lite.checked = on));
+
+  // ---------- toast ----------
+  const toastEl = $('toast'),
+    toastMsg = $('toast-msg'),
+    toastBtn = $('toast-action');
+  let toastTimer = 0;
+  function toast(msg, actionLabel, action, ms = 3200) {
+    clearTimeout(toastTimer);
+    toastMsg.textContent = msg;
+    toastBtn.hidden = !actionLabel;
+    toastBtn.textContent = actionLabel ?? '';
+    toastBtn.onclick = () => {
+      toastEl.hidden = true;
+      action?.();
+    };
+    toastEl.hidden = false;
+    toastEl.style.animation = 'none';
+    void toastEl.offsetWidth;
+    toastEl.style.animation = '';
+    toastTimer = setTimeout(() => (toastEl.hidden = true), actionLabel ? ms + 3000 : ms);
+    sound.sfx('toast');
+  }
+
+  // ---------- share & postcard ----------
+  $('share-link').addEventListener('click', () => ctx.onShare?.());
+  const modal = $('postcard'),
+    img = $('postcard-img'),
+    dl = $('pc-download'),
+    shareBtn = $('pc-share');
+  let pcUrl = null,
+    pcFile = null;
+  function showPostcard(blob, name) {
+    if (pcUrl) URL.revokeObjectURL(pcUrl);
+    pcUrl = URL.createObjectURL(blob);
+    img.src = pcUrl;
+    dl.href = pcUrl;
+    dl.download = name;
+    pcFile = new File([blob], name, { type: 'image/png' });
+    shareBtn.hidden = !navigator.canShare?.({ files: [pcFile] });
+    modal.hidden = false;
+  }
+  function closePostcard() {
+    modal.hidden = true;
+  }
+  $('pc-close').addEventListener('click', closePostcard);
+  modal.addEventListener('click', (e) => e.target === modal && closePostcard());
+  window.addEventListener('keydown', (e) => e.key === 'Escape' && !modal.hidden && closePostcard());
+  shareBtn.addEventListener('click', async () => {
+    try {
+      await navigator.share({ files: [pcFile], title: 'India Quest postcard', text: 'Greetings from India Quest!' });
+    } catch (err) {
+      if (err?.name !== 'AbortError') toast('Sharing is not available here. Use Download instead.');
+    }
+  });
+  $('postcard-btn').addEventListener('click', () => ctx.onPostcard?.());
+
+  // ---------- minimap size (compact by default, remembered) ----------
+  const mmBox = $('minimap-box');
+  const mmSize = $('mm-size');
+  const MM_KEY = 'bq-minimap';
+  function setMinimapBig(big, save = true) {
+    mmBox.classList.toggle('big', big);
+    mmSize.textContent = big ? '⤡' : '⤢';
+    mmSize.title = big ? 'Shrink mini-map' : 'Expand mini-map';
+    mmSize.setAttribute('aria-label', mmSize.title);
+    mmSize.setAttribute('aria-expanded', String(big));
+    $('minimap').title = big ? 'Click or drag to move the view' : 'Tap to expand the mini-map';
+    if (save) {
+      try {
+        localStorage.setItem(MM_KEY, big ? 'big' : 'small');
+      } catch {}
+    }
+    requestAnimationFrame(() => drawMinimap());
+  }
+  mmSize.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setMinimapBig(!mmBox.classList.contains('big'));
+  });
+  // While the info card is open the minimap tucks away; this button closes the card and brings it back.
+  $('mm-toggle').addEventListener('click', () => onSelect(null));
+
+  // ---------- minimap ----------
+  const mm = $('minimap');
+  const mctx = mm.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  mm.width = 180 * dpr;
+  mm.height = 200 * dpr;
+  const B = { minX: -165, maxX: 165, minZ: -190, maxZ: 175 };
+  const s = Math.min(180 / (B.maxX - B.minX), 200 / (B.maxZ - B.minZ));
+  const ox = (180 - (B.maxX - B.minX) * s) / 2,
+    oz = (200 - (B.maxZ - B.minZ) * s) / 2;
+  const toMM = (x, z) => [(x - B.minX) * s + ox, (z - B.minZ) * s + oz];
+  const fromMM = (u, v) => [(u - ox) / s + B.minX, (v - oz) / s + B.minZ];
+  const base = document.createElement('canvas');
+  base.width = mm.width;
+  base.height = mm.height;
+  {
+    const g = base.getContext('2d');
+    g.scale(dpr, dpr);
+    const grad = g.createLinearGradient(0, 0, 0, 200);
+    grad.addColorStop(0, '#3aa0dc');
+    grad.addColorStop(1, '#1f73b0');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 180, 200);
+    const draw = (features, fill, stroke) => {
+      for (const f of features) {
+        g.beginPath();
+        for (const poly of polygonsOf(f.geometry))
+          for (const ring of poly)
+            ring.forEach(([lon, lat], i) => {
+              const [u, v] = toMM(...toWorld(lon, lat));
+              i ? g.lineTo(u, v) : g.moveTo(u, v);
+            });
+        g.fillStyle = fill;
+        g.fill('evenodd');
+        if (stroke) {
+          g.strokeStyle = stroke;
+          g.lineWidth = 0.6;
+          g.stroke();
+        }
+      }
+    };
+    draw(data.neighbours.features, '#b9b493');
+    draw(data.states.features, '#7cc35a', '#3f7a2a');
+    // North marker.
+    g.fillStyle = 'rgba(20,40,60,0.55)';
+    g.beginPath();
+    g.arc(166, 16, 11, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#ff5a43';
+    g.beginPath();
+    g.moveTo(166, 5);
+    g.lineTo(171, 15);
+    g.lineTo(161, 15);
+    g.closePath();
+    g.fill();
+    g.font = "bold 10px 'Segoe UI', sans-serif";
+    g.fillStyle = '#fff';
+    g.textAlign = 'center';
+    g.fillText('N', 166, 25);
+  }
+  const corners = [
+    new THREE.Vector2(-1, -1),
+    new THREE.Vector2(1, -1),
+    new THREE.Vector2(1, 1),
+    new THREE.Vector2(-1, 1),
+  ];
+  const tmp = new THREE.Vector3();
+  function drawMinimap() {
+    updateCompass();
+    if (mm.offsetParent === null) return;
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.drawImage(base, 0, 0);
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pts = corners.map((c) => {
+      const p = controls.ground(c, tmp);
+      return toMM(p.x, p.z);
+    });
+    const us = pts.map((p) => p[0]),
+      vs = pts.map((p) => p[1]);
+    // The whole minimap is in view: a frame hugging the border just looks like a stray line.
+    if (Math.min(...us) <= 3 && Math.max(...us) >= 177 && Math.min(...vs) <= 3 && Math.max(...vs) >= 197) return;
+    mctx.save();
+    mctx.beginPath();
+    mctx.rect(3, 3, 174, 194);
+    mctx.clip();
+    mctx.beginPath();
+    for (const [i, [u, v]] of pts.entries()) {
+      if (i) mctx.lineTo(u, v);
+      else mctx.moveTo(u, v);
+    }
+    mctx.closePath();
+    mctx.fillStyle = 'rgba(255,255,255,0.18)';
+    mctx.fill();
+    mctx.strokeStyle = '#ffcf3f';
+    mctx.lineWidth = 2;
+    mctx.stroke();
+    mctx.restore();
+  }
+  let mmDrag = false;
+  const mmGo = (e, fly) => {
+    const r = mm.getBoundingClientRect();
+    const [x, z] = fromMM(((e.clientX - r.left) / r.width) * 180, ((e.clientY - r.top) / r.height) * 200);
+    if (fly) controls.flyTo(x, z, undefined, 700);
+    else {
+      controls.flight = null;
+      controls.target.x = x;
+      controls.target.z = z;
+      controls.place();
+    }
+  };
+  mm.addEventListener('pointerdown', (e) => {
+    if (!mmBox.classList.contains('big')) {
+      setMinimapBig(true);
+      return;
+    }
+    mmDrag = true;
+    mm.setPointerCapture(e.pointerId);
+    mmGo(e, true);
+  });
+  mm.addEventListener('pointermove', (e) => mmDrag && e.buttons && !controls.flight && mmGo(e, false));
+  mm.addEventListener('pointerup', () => (mmDrag = false));
+  {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(MM_KEY);
+    } catch {}
+    setMinimapBig(saved === 'big', false);
+  }
+
+  // ---------- tooltip ----------
+  const tip = $('tooltip');
+  function tooltip(text, x, y) {
+    if (!text) {
+      tip.hidden = true;
+      return;
+    }
+    tip.textContent = text;
+    tip.style.left = `${x}px`;
+    tip.style.top = `${y}px`;
+    tip.hidden = false;
+  }
+
+  return { showCard, drawMinimap, layers, tooltip, flyToEntry, toast, showPostcard, syncWorld, syncSound };
+}

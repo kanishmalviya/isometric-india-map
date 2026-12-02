@@ -1,0 +1,41 @@
+name: Bug report
+description: Something on the map looks or behaves wrong.
+labels: [bug]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Share link
+      description: Press the 🔗 button and paste the link. It restores the exact view, place, time and season.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, OS and device
+      placeholder: Chrome 140, Android 16, Pixel 9
+    validations:
+      required: true
+  - type: dropdown
+    id: lite
+    attributes:
+      label: Lite mode (⚡)
+      options:
+        - "Off"
+        - "On"
+        - Not sure
+  - type: textarea
+    id: details
+    attributes:
+      label: Console errors, screenshots or recordings
+      description: Open the browser console (F12) and paste any red errors.

@@ -1,0 +1,124 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { createPerf } from './perf.js';
+
+function fakeStorage(initial = {}) {
+  const data = new Map(Object.entries(initial));
+  return {
+    getItem: (k) => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => data.set(k, String(v)),
+    data,
+  };
+}
+
+function fakeDeps() {
+  const mesh = { isMesh: true, castShadow: true };
+  const deps = {
+    renderer: { pixelRatio: null, setPixelRatio: (r) => (deps.renderer.pixelRatio = r) },
+    sun: { castShadow: true },
+    env: { lite: null, setLite: (on) => (deps.env.lite = on) },
+    life: { lite: null, setLite: (on) => (deps.life.lite = on) },
+    props: { trees: { traverse: (fn) => fn(mesh) } },
+    onResize: vi.fn(),
+    mesh,
+  };
+  return deps;
+}
+
+// Feeds one second of frames at the given fps.
+function runSecond(perf, fps) {
+  for (let i = 0; i < fps; i++) perf.tick(1 / fps);
+}
+
+function setup({ saved, cores = 8, memory = 8 } = {}) {
+  const storage = fakeStorage(saved == null ? {} : { 'bq-lite': saved });
+  vi.stubGlobal('localStorage', storage);
+  vi.stubGlobal('navigator', { hardwareConcurrency: cores, deviceMemory: memory });
+  const deps = fakeDeps();
+  return { storage, deps, perf: createPerf(deps) };
+}
+
+beforeEach(() => {
+  vi.stubGlobal('window', { devicePixelRatio: 3 });
+  vi.stubGlobal('document', { hidden: false });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('createPerf', () => {
+  test('starts in full quality on a capable device', () => {
+    const { perf, deps } = setup();
+    expect(perf.state).toMatchObject({ lite: false, auto: false });
+    expect(deps.renderer.pixelRatio).toBeNull();
+  });
+
+  test('starts in lite mode on a low-end device and marks it automatic', () => {
+    const { perf, deps } = setup({ cores: 2 });
+    expect(perf.state).toMatchObject({ lite: true, auto: true });
+    expect(deps.renderer.pixelRatio).toBe(1);
+    expect(deps.sun.castShadow).toBe(false);
+    expect(deps.mesh.castShadow).toBe(false);
+    expect(deps.env.lite).toBe(true);
+    expect(deps.life.lite).toBe(true);
+  });
+
+  test('honours a saved choice over device detection', () => {
+    expect(setup({ saved: '0', cores: 2 }).perf.state.lite).toBe(false);
+    expect(setup({ saved: '1' }).perf.state.lite).toBe(true);
+  });
+
+  test('set() saves the choice, notifies listeners and caps pixel ratio at 2', () => {
+    const { perf, storage, deps } = setup();
+    const onChange = vi.fn();
+    perf.onChange(onChange);
+
+    perf.set(true);
+    expect(storage.data.get('bq-lite')).toBe('1');
+    expect(onChange).toHaveBeenLastCalledWith(true);
+
+    perf.set(false);
+    expect(storage.data.get('bq-lite')).toBe('0');
+    expect(deps.renderer.pixelRatio).toBe(2);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  test('switches to lite after four slow seconds once settled, without saving', () => {
+    const { perf, storage } = setup();
+    const onAuto = vi.fn();
+    perf.onAutoLite(onAuto);
+
+    for (let s = 0; s < 3; s++) runSecond(perf, 20); // settling period
+    for (let s = 0; s < 3; s++) runSecond(perf, 20);
+    expect(perf.state.lite).toBe(false);
+
+    runSecond(perf, 20);
+    expect(perf.state).toMatchObject({ lite: true, auto: true });
+    expect(onAuto).toHaveBeenCalledOnce();
+    expect(storage.data.has('bq-lite')).toBe(false);
+  });
+
+  test('a fast second resets the slow-frame counter', () => {
+    const { perf } = setup();
+    for (let s = 0; s < 3; s++) runSecond(perf, 20);
+    for (let s = 0; s < 3; s++) runSecond(perf, 20);
+    runSecond(perf, 60);
+    for (let s = 0; s < 3; s++) runSecond(perf, 20);
+    expect(perf.state.lite).toBe(false);
+  });
+
+  test('never auto-switches once the player has chosen', () => {
+    const { perf } = setup({ saved: '0' });
+    for (let s = 0; s < 10; s++) runSecond(perf, 10);
+    expect(perf.state.lite).toBe(false);
+    expect(perf.state.fps).toBeCloseTo(10);
+  });
+
+  test('ignores frames while the tab is hidden', () => {
+    const { perf } = setup();
+    vi.stubGlobal('document', { hidden: true });
+    for (let s = 0; s < 10; s++) runSecond(perf, 10);
+    expect(perf.state.lite).toBe(false);
+    expect(perf.state.fps).toBe(60);
+  });
+});

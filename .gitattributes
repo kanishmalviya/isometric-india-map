@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.ttf binary
+*.shp binary
+*.shx binary
+*.dbf binary

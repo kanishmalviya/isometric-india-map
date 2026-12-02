@@ -1,0 +1,16 @@
+name: Feature or data request
+description: Suggest a feature, a new landmark, or a correction to place data.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like and why?
+      description: Describe the idea and why it makes the map more fun or useful.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: For landmarks or facts, include coordinates and a source. For data, name an openly licensed dataset.
