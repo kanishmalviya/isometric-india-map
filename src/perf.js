@@ -2,7 +2,7 @@
 // Turns on automatically on low-end hardware or when the frame rate stays low,
 // unless the player has made a choice (saved in localStorage).
 
-const KEY = 'bq-lite';
+const KEY = 'indiascape-lite';
 
 export function createPerf({ renderer, sun, env, life, props, onResize }) {
   const saved = localStorage.getItem(KEY); // '1' | '0' | null

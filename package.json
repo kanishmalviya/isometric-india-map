@@ -1,7 +1,7 @@
 {
-  "name": "india-game-map",
+  "name": "indiascape",
   "version": "1.0.0",
-  "description": "Gamified, interactive 3D map of India built with Three.js and open data",
+  "description": "IndiaScape is a gamified, interactive 3D map of India built with Three.js and open data",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",

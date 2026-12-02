@@ -1,10 +1,10 @@
-# India Quest – Interactive Game Map of India
+# IndiaScape – Interactive Game Map of India
 
 A gamified, Clash of Clans–style 3D map of India that you can pan and zoom like Google Maps. It is built with [Three.js](https://threejs.org) and free open data.
 
-**Play it:** [kanishmalviya.github.io/isometric-india-map](https://kanishmalviya.github.io/isometric-india-map/)
+**Play it:** [Explore IndiaScape](https://kanishmalviya.github.io/isometric-india-map/)
 
-<!-- Add a screenshot or GIF here, e.g. ![India Quest](docs/screenshot.png) -->
+<!-- Add a screenshot or GIF here, e.g. ![IndiaScape](docs/screenshot.png) -->
 
 ## Requirements
 

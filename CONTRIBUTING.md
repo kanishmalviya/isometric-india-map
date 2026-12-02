@@ -1,6 +1,6 @@
-# Contributing to India Quest
+# Contributing to IndiaScape
 
-Thanks for your interest in improving India Quest! Bug reports, ideas, new landmarks, performance fixes and code contributions are all welcome.
+Thanks for your interest in improving IndiaScape! Bug reports, ideas, new landmarks, performance fixes and code contributions are all welcome.
 
 ## Ways to contribute
 

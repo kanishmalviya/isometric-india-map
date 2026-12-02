@@ -338,7 +338,7 @@ export function setupUI(ctx) {
   window.addEventListener('keydown', (e) => e.key === 'Escape' && !modal.hidden && closePostcard());
   shareBtn.addEventListener('click', async () => {
     try {
-      await navigator.share({ files: [pcFile], title: 'India Quest postcard', text: 'Greetings from India Quest!' });
+      await navigator.share({ files: [pcFile], title: 'IndiaScape postcard', text: 'Greetings from IndiaScape!' });
     } catch (err) {
       if (err?.name !== 'AbortError') toast('Sharing is not available here. Use Download instead.');
     }
@@ -348,7 +348,7 @@ export function setupUI(ctx) {
   // ---------- minimap size (compact by default, remembered) ----------
   const mmBox = $('minimap-box');
   const mmSize = $('mm-size');
-  const MM_KEY = 'bq-minimap';
+  const MM_KEY = 'indiascape-minimap';
   function setMinimapBig(big, save = true) {
     mmBox.classList.toggle('big', big);
     mmSize.textContent = big ? '⤡' : '⤢';

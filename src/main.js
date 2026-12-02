@@ -403,7 +403,7 @@ async function main() {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
-      ui.showPostcard(blob, `india-quest-${slug || 'india'}.png`);
+      ui.showPostcard(blob, `indiascape-${slug || 'india'}.png`);
     } catch (err) {
       console.error(err);
       ui.toast('Could not create the postcard.');

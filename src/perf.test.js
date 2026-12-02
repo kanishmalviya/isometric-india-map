@@ -30,7 +30,7 @@ function runSecond(perf, fps) {
 }
 
 function setup({ saved, cores = 8, memory = 8 } = {}) {
-  const storage = fakeStorage(saved == null ? {} : { 'bq-lite': saved });
+  const storage = fakeStorage(saved == null ? {} : { 'indiascape-lite': saved });
   vi.stubGlobal('localStorage', storage);
   vi.stubGlobal('navigator', { hardwareConcurrency: cores, deviceMemory: memory });
   const deps = fakeDeps();
@@ -74,11 +74,11 @@ describe('createPerf', () => {
     perf.onChange(onChange);
 
     perf.set(true);
-    expect(storage.data.get('bq-lite')).toBe('1');
+    expect(storage.data.get('indiascape-lite')).toBe('1');
     expect(onChange).toHaveBeenLastCalledWith(true);
 
     perf.set(false);
-    expect(storage.data.get('bq-lite')).toBe('0');
+    expect(storage.data.get('indiascape-lite')).toBe('0');
     expect(deps.renderer.pixelRatio).toBe(2);
     expect(onChange).toHaveBeenCalledTimes(2);
   });
@@ -95,7 +95,7 @@ describe('createPerf', () => {
     runSecond(perf, 20);
     expect(perf.state).toMatchObject({ lite: true, auto: true });
     expect(onAuto).toHaveBeenCalledOnce();
-    expect(storage.data.has('bq-lite')).toBe(false);
+    expect(storage.data.has('indiascape-lite')).toBe(false);
   });
 
   test('a fast second resets the slow-frame counter', () => {

@@ -160,7 +160,7 @@ export async function makePostcard({ renderer, scene, camera, labelsEl, title, s
   g.fillStyle = '#6b4226';
   g.fillText(subtitle, pad + 4, H - pad - foot / 2 + 6);
   g.textAlign = 'right';
-  g.fillText('🗺️ India Quest', W - pad - 4, H - pad - foot / 2 + 6);
+  g.fillText('🗺️ IndiaScape', W - pad - 4, H - pad - foot / 2 + 6);
 
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Export failed'))), 'image/png'));
 }

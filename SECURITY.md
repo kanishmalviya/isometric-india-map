@@ -23,7 +23,7 @@ I aim to acknowledge reports within a week.
 
 ## Scope
 
-India Quest is a static site with no backend, accounts or stored user data.
+IndiaScape is a static site with no backend, accounts or stored user data.
 The main risk is untrusted text reaching the page. In scope:
 
 - Script execution (XSS) through a crafted share link (`#@…` hash), search

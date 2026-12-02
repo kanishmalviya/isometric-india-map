@@ -2,7 +2,7 @@
 // ambience beds (ocean, mountain wind, rain, birds, crickets) mixed from what the
 // camera is looking at, and small game-style sound effects.
 
-const KEY = 'bq-sound';
+const KEY = 'indiascape-sound';
 const DEFAULTS = { enabled: true, master: 0.8, music: 0.5, ambience: 0.7, sfx: 0.8 };
 const SA = 146.83; // D3
 const BHUPALI = [0, 2, 4, 7, 9]; // Sa Re Ga Pa Dha
