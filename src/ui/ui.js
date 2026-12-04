@@ -376,10 +376,21 @@ export function setupUI(ctx) {
     ppBtn.setAttribute('aria-label', `Explorer passport: ${count} of ${total} places stamped`);
   }
   function renderPassport() {
-    const { count, total, collections } = passport.progress();
+    const { count, total, rank, collections, achievements } = passport.progress();
     $('passport-total').textContent = `${count} / ${total}`;
     $('passport-bar').style.width = `${total ? (100 * count) / total : 0}%`;
+    const rankLine = $('passport-rank');
+    const strong = document.createElement('strong');
+    strong.textContent = `${rank.icon} ${rank.title}`;
+    rankLine.replaceChildren(
+      strong,
+      rank.next
+        ? ` · ${rank.toNext} more ${rank.toNext === 1 ? 'stamp' : 'stamps'} to ${rank.next.icon} ${rank.next.title}`
+        : ' · the highest rank',
+    );
+    $('passport-next').hidden = count === total;
     const frag = document.createDocumentFragment();
+    if (achievements.length) frag.append(renderAchievements(achievements));
     for (const c of collections) {
       const sec = document.createElement('section');
       sec.className = 'passport-group';
@@ -433,6 +444,37 @@ export function setupUI(ctx) {
     hideClue();
     ppList.replaceChildren(frag);
   }
+  function renderAchievements(list) {
+    const sec = document.createElement('section');
+    sec.className = 'passport-group passport-awards';
+    const head = document.createElement('h3');
+    head.textContent = '🎖️ Achievements';
+    const tally = document.createElement('span');
+    tally.textContent = `${list.filter((a) => a.got).length}/${list.length}`;
+    head.append(tally);
+    const grid = document.createElement('ul');
+    grid.className = 'award-list';
+    for (const a of list) {
+      const li = document.createElement('li');
+      li.className = 'award';
+      li.classList.toggle('got', a.got);
+      const icon = document.createElement('span');
+      icon.className = 'award-icon';
+      icon.textContent = a.got ? a.icon : '🔒';
+      icon.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      const title = document.createElement('b');
+      title.textContent = a.title;
+      const desc = document.createElement('small');
+      desc.textContent = a.got ? a.desc : `${a.desc} (${a.have}/${a.of})`;
+      text.append(title, desc);
+      li.append(icon, text);
+      li.setAttribute('aria-label', `${a.title}: ${a.got ? 'unlocked' : `locked, ${a.have} of ${a.of}`}. ${a.desc}`);
+      grid.append(li);
+    }
+    sec.append(head, grid);
+    return sec;
+  }
   // Small, stable tilt per place so the stamp page looks hand-stamped but never reshuffles.
   function stampTilt(entry) {
     let h = 0;
@@ -465,6 +507,14 @@ export function setupUI(ctx) {
   $('passport-clue-go').addEventListener('click', () => {
     const entry = clueEntry;
     if (!entry) return;
+    closePassport(false);
+    onSelect(entry);
+    flyToEntry(entry);
+  });
+  $('passport-next').addEventListener('click', () => {
+    const { x, z } = ctx.controls.target;
+    const entry = passport.nearestUnstamped(x, z);
+    if (!entry) return toast('🏆 Every place is already stamped!');
     closePassport(false);
     onSelect(entry);
     flyToEntry(entry);
@@ -530,21 +580,20 @@ export function setupUI(ctx) {
     drawStampDots();
     ctx.onPassportChange?.();
   }
-  function onStamp(entry, { completed }) {
+  function onStamp(entry, { completed, achievements = [], rankUp }) {
     passportChanged();
     const { count, total } = passport.progress();
     ppBtn.classList.remove('bump');
     void ppBtn.offsetWidth;
     ppBtn.classList.add('bump');
-    if (count === total) {
-      toast(`🏆 Passport complete! You have stamped all ${total} places.`, 'View', openPassport, 6000);
-    } else if (completed.length) {
-      const c = completed[completed.length - 1];
-      toast(`🏅 Collection complete: ${c.title}!`, 'View', openPassport, 5000);
-    } else {
-      toast(`🛂 Stamped: ${entry.data.name} · ${count}/${total}`);
-      return;
-    }
+    // One toast per stamp: list everything this stamp earned, biggest news first.
+    const news = [];
+    if (count === total) news.push(`🏆 Passport complete! You have stamped all ${total} places.`);
+    for (const a of achievements) news.push(`${a.icon} Achievement: ${a.title}!`);
+    for (const c of completed) news.push(`🏅 Collection complete: ${c.title}!`);
+    if (rankUp && count !== total) news.push(`${rankUp.icon} New rank: ${rankUp.title}!`);
+    if (!news.length) return toast(`🛂 Stamped: ${entry.data.name} · ${count}/${total}`);
+    toast(news.join(' · '), 'View', openPassport, 6000);
     sound.sfx('badge');
   }
 

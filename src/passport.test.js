@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { COLLECTIONS, clueFor, createPassport, PASSPORT_KEY, stampId } from './passport.js';
+import { ACHIEVEMENTS, COLLECTIONS, clueFor, createPassport, PASSPORT_KEY, rankFor, stampId } from './passport.js';
 import { CITIES, LANDMARKS } from './places.js';
 
 function fakeStorage(initial = {}) {
@@ -44,7 +45,7 @@ describe('passport', () => {
 
   test('ignores places that are not in the passport', () => {
     const { storage, passport } = setup();
-    expect(passport.stamp(city('Atlantis'))).toEqual({ isNew: false, completed: [] });
+    expect(passport.stamp(city('Atlantis'))).toEqual({ isNew: false, completed: [], achievements: [], rankUp: null });
     expect(passport.stamp(null).isNew).toBe(false);
     expect(storage.data.has(PASSPORT_KEY)).toBe(false);
   });
@@ -140,5 +141,65 @@ describe('passport', () => {
         stampId(e),
       ).toHaveLength(1);
     }
+  });
+
+  test.each([
+    [0, 'Tourist', 'Traveller', 5],
+    [4, 'Tourist', 'Traveller', 1],
+    [5, 'Traveller', 'Explorer', 15],
+    [69, 'Pathfinder', 'Yatri', 1],
+    [99, 'Yatri', 'Legend of Bharat', 1],
+    [100, 'Legend of Bharat', null, 0],
+  ])('rank at %i of 100 stamps', (count, title, next, toNext) => {
+    const rank = rankFor(count, 100);
+    expect(rank.title).toBe(title);
+    expect(rank.next?.title ?? null).toBe(next);
+    expect(rank.toNext).toBe(toNext);
+  });
+
+  test('reports a rank-up on the stamp that earns it', () => {
+    const { entries, passport } = setup();
+    expect(passport.stamp(entries[0]).rankUp).toMatchObject({ title: 'Traveller' });
+    expect(passport.stamp(entries[1]).rankUp).toMatchObject({ title: 'Explorer' });
+    expect(passport.progress().rank).toMatchObject({ title: 'Explorer', toNext: 1 });
+  });
+
+  test('unlocks an achievement on the stamp that completes it', () => {
+    const storage = fakeStorage();
+    const names = ['New Delhi', 'Agra', 'Jaipur'];
+    const entries = names.map((n) => city(n));
+    const passport = createPassport({ entries, storage });
+    expect(passport.progress().achievements).toEqual([expect.objectContaining({ id: 'golden', have: 0, of: 3 })]);
+    expect(passport.stamp(entries[0]).achievements).toEqual([]);
+    expect(passport.stamp(entries[1]).achievements).toEqual([]);
+    expect(passport.stamp(entries[2]).achievements).toEqual([expect.objectContaining({ id: 'golden', got: true })]);
+    passport.reset();
+    expect(passport.progress().achievements[0]).toMatchObject({ have: 0, got: false });
+  });
+
+  test('every achievement names places that exist', () => {
+    const states = JSON.parse(readFileSync(new URL('../public/data/states.json', import.meta.url), 'utf8'));
+    const ids = new Set([
+      ...CITIES.map((c) => stampId({ kind: 'city', data: c })),
+      ...LANDMARKS.map((l) => stampId({ kind: 'landmark', data: l })),
+      ...states.features.map((f) => stampId({ kind: 'state', data: f.properties })),
+    ]);
+    for (const a of ACHIEVEMENTS)
+      expect(
+        a.need.filter((id) => !ids.has(id)),
+        a.id,
+      ).toEqual([]);
+  });
+
+  test('finds the nearest unstamped place', () => {
+    const at = (entry, x, z) => ({ ...entry, world: [x, z] });
+    const entries = [at(city('Pune'), 0, 0), at(city('Agra'), 10, 0), state('Goa'), at(city('Jaipur'), 3, 4)];
+    const passport = createPassport({ entries, storage: fakeStorage() });
+    expect(passport.nearestUnstamped(1, 1)).toBe(entries[0]);
+    passport.stamp(entries[0]);
+    expect(passport.nearestUnstamped(1, 1)).toBe(entries[3]);
+    passport.stamp(entries[3]);
+    passport.stamp(entries[1]);
+    expect(passport.nearestUnstamped(1, 1)).toBeNull();
   });
 });
