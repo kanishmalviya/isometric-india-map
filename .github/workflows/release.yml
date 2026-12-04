@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read changelog notes
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "::error::Use a version tag like v1.0.0 or v1.1.0-rc.1."
+            exit 1
+          fi
+
+          if ! awk -v tag="$GITHUB_REF_NAME" '
+            /^##[[:blank:]]/ {
+              if (in_release) exit
+              in_release = ($2 == tag)
+              next
+            }
+            in_release {
+              if (!has_notes && $0 !~ /[^[:space:]]/) next
+              has_notes = 1
+              print
+            }
+            END { exit !has_notes }
+          ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"; then
+            echo "::error file=CHANGELOG.md::No release notes for $GITHUB_REF_NAME."
+            exit 1
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+      - name: Package the static site
+        shell: bash
+        run: |
+          cp LICENSE README.md dist/
+          archive="indiascape-$GITHUB_REF_NAME.tar.gz"
+          tar -czf "$archive" -C dist .
+          sha256sum "$archive" > "$archive.sha256"
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          archive="indiascape-$GITHUB_REF_NAME.tar.gz"
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" \
+            --verify-tag --title "IndiaScape $GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" "${flags[@]}"

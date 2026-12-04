@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createSound } from './audio/sound.js';
 import { MapControls } from './camera/controls.js';
 import { toLonLat, toWorld } from './geo.js';
+import { createPassport } from './passport.js';
 import { createPerf } from './perf.js';
 import * as places from './places.js';
 import { makePostcard } from './postcard.js';
@@ -156,6 +157,7 @@ async function main() {
   const labels = new Labels(document.getElementById('labels'), camera);
   const sound = createSound();
   const perf = createPerf({ renderer, sun, env, life, props, onResize: () => resize() });
+  const passport = createPassport({ entries });
   const ui = setupUI({
     controls,
     data,
@@ -169,7 +171,13 @@ async function main() {
     perf,
     onShare: copyLink,
     onPostcard: postcard,
+    passport,
+    onPassportChange: () => syncStampMarks(),
   });
+  // A small ✓ badge on the map label of every stamped place.
+  function syncStampMarks() {
+    for (const it of labels.items) if (it.entry) it.div.classList.toggle('stamped', passport.has(it.entry));
+  }
 
   for (const s of terrain.states) {
     const area = s.entry.data.areaKm;
@@ -194,7 +202,7 @@ async function main() {
       labels.add({
         text: d.name,
         kind: d.tier,
-        icon: d.tier === 'national' ? '👑' : d.tier === 'capital' ? '🏛️' : '',
+        icon: d.tier === 'national' ? '👑' : '',
         pos: new THREE.Vector3(e.holder.position.x, h, e.holder.position.z),
         offsetY: -38,
         priority: TIER_PRIORITY[d.tier],
@@ -216,6 +224,7 @@ async function main() {
       });
     }
   }
+  syncStampMarks();
   for (const [text, lon, lat] of [
     ['Arabian Sea', 65.5, 15.5],
     ['Bay of Bengal', 88.5, 15],

@@ -90,6 +90,18 @@ The 3D scene itself is not covered by automated tests, so also check by hand:
 
 Please don't commit `node_modules/`, `dist/`, `raw/` or any secrets or `.env` files. `.gitignore` already covers these.
 
+## Publishing a release
+
+1. Move the release notes from `Unreleased` in [CHANGELOG.md](CHANGELOG.md) into a dated section such as `## v1.0.0 - YYYY-MM-DD`. Leave `Unreleased` at the top for future changes.
+2. Merge the changelog update into `main`. From the updated local `main`, tag that commit and push the tag:
+
+   ```bash
+   git tag -a v1.0.0 -m "IndiaScape v1.0.0"
+   git push origin v1.0.0
+   ```
+
+3. The [release workflow](.github/workflows/release.yml) runs `npm run verify` and publishes the matching notes, a static-site `.tar.gz`, and its SHA-256 checksum on GitHub. Tags like `v1.1.0-rc.1` publish as prereleases. This does not change the separate Pages deployment from `main`.
+
 ## Reporting security issues
 
 If you find a security problem, please don't open a public issue with exploit details. Follow [SECURITY.md](SECURITY.md) and use GitHub's [private vulnerability reporting](https://github.com/kanishmalviya/isometric-india-map/security/advisories/new) for this repository instead.

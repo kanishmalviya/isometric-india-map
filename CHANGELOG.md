@@ -2,7 +2,8 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Entries describe what players see; list tooling changes only when contributors
-need to act on them.
+need to act on them. A release heading starts with its Git tag, for example
+`## v1.0.0 - YYYY-MM-DD`; the matching section becomes the GitHub release notes.
 
 ## Unreleased
 
@@ -15,6 +16,7 @@ First public version.
 
 ### Fixed
 
+- City names in the blue and green labels are centred instead of sitting against the left edge, and state capital labels no longer show a 🏛️ icon.
 - On phones, the World panel's time slider and season buttons no longer spill outside the panel, and the Sound panel no longer crowds the search bar.
 
 ### Added
@@ -29,6 +31,13 @@ First public version.
   PNG export.
 - Lite mode that turns on automatically on low-end devices or when the frame
   rate stays low.
+- An Explorer passport (🛂 button or `P`): press 🛂 Stamp on a place's card to
+  collect it. Stamps fill six themed collections with a fanfare when one is
+  complete, and stamped places can be revisited from the passport. Progress is
+  saved in your browser only, and pressing Reset passport twice clears it.
+  Stamps show as dated, tilted ink stamps in each collection's colour, stamped
+  places get a ✓ on their map label and a red dot on the minimap, and tapping
+  an unstamped `?` gives a clue with a "Show me" button.
 
 ### Contributors
 

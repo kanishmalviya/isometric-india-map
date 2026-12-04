@@ -20,6 +20,7 @@
           <ul id="results" hidden></ul>
         </div>
         <div class="top-actions">
+          <button type="button" class="btn top-btn passport-btn" id="passport-btn" title="Explorer passport (P)" aria-label="Explorer passport" aria-haspopup="dialog">🛂<span class="top-badge" id="passport-count">0</span></button>
           <button type="button" class="btn top-btn" id="sound-btn" title="Sound" aria-label="Sound settings">🔊</button>
           <button type="button" class="btn top-btn" id="share-link" title="Copy a link to this view" aria-label="Copy link">🔗</button>
           <button type="button" class="btn top-btn" id="postcard-btn" title="Make a postcard" aria-label="Make a postcard">📸</button>
@@ -93,12 +94,29 @@
         </div>
       </div>
 
+      <div id="passport" class="passport-modal" hidden>
+        <div class="passport-box panel" role="dialog" aria-modal="true" aria-labelledby="passport-title">
+          <button type="button" class="card-close" id="passport-close" title="Close" aria-label="Close passport">✕</button>
+          <div class="panel-title" id="passport-title">🛂 Explorer passport</div>
+          <p class="passport-hint">Open a place's card and press 🛂 Stamp to collect it. Tap a ? for a clue. Stamps are saved in this browser only.</p>
+          <div class="passport-progress"><div class="passport-bar"><i id="passport-bar"></i></div><span id="passport-total">0 / 0</span></div>
+          <div class="passport-list" id="passport-list"></div>
+          <div class="passport-clue" id="passport-clue" aria-live="polite" hidden>
+            <p id="passport-clue-text"></p>
+            <button type="button" class="mini-btn" id="passport-clue-go">Show me ➜</button>
+          </div>
+          <button type="button" class="mini-btn passport-reset" id="passport-reset">Reset passport</button>
+        </div>
+      </div>
+
       <div id="card" class="card" hidden>
         <button type="button" class="card-close" id="card-close" title="Close">✕</button>
         <!-- biome-ignore lint/a11y/useHeadingContent: ui.js fills the title when a place is selected -->
         <div class="card-banner"><span class="card-icon" id="card-icon"></span><div><div class="card-kicker" id="card-kicker"></div><h2 id="card-title"></h2></div></div>
         <div class="card-body" id="card-body"></div>
         <button type="button" class="btn btn-gold" id="card-fly">Visit ➜</button>
+        <button type="button" class="btn" id="card-stamp-btn" title="Add this place to your explorer passport" hidden>🛂 Stamp</button>
+        <span class="card-stamp" id="card-stamp" title="In your explorer passport" hidden>🛂 Stamped</span>
       </div>
 
       <div id="tooltip" class="tooltip" hidden></div>
