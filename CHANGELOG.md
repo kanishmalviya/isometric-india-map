@@ -38,6 +38,11 @@ First public version.
   Stamps show as dated, tilted ink stamps in each collection's colour, stamped
   places get a ✓ on their map label and a red dot on the minimap, and tapping
   an unstamped `?` gives a clue with a "Show me" button.
+  Explorer ranks run from Tourist to Legend of Bharat, six achievements (such
+  as Golden Triangle and Seven Sisters) unlock for themed sets of stamps, and
+  🧭 Next stamp flies you to the closest place you have not stamped.
+- A GitHub button in the top bar that opens the project's source code in a new
+  tab.
 
 ### Contributors
 
