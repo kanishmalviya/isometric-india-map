@@ -49,6 +49,7 @@ src/
   places.js             Curated cities, landmarks and state facts (hand-formatted data)
   share.js              Share-link hash encode/parse/apply
   postcard.js           Postcard PNG rendering
+  passport.js           Explorer passport stamps and collections
   perf.js               Lite mode and frame-rate watchdog
   style.css             All HUD styles and responsive layout
   audio/sound.js        Procedural Web Audio music, ambience and effects
@@ -100,7 +101,7 @@ every load. Audio is the exception: musical variation is meant to differ.
 - `camelCase` for functions and variables, `PascalCase` for classes,
   `UPPER_SNAKE` for module constants.
 - Prefix intentionally unused parameters with `_`.
-- `localStorage` keys use the `indiascape-` prefix (`indiascape-lite`, `indiascape-sound`, `indiascape-minimap`).
+- `localStorage` keys use the `indiascape-` prefix (`indiascape-lite`, `indiascape-sound`, `indiascape-minimap`, `indiascape-passport`).
 
 ## Performance
 

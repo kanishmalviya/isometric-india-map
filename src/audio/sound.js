@@ -319,6 +319,13 @@ export function createSound() {
       blip(hz(26), hz(26), 0.18, 'sine', 0.12, t);
       blip(hz(33), hz(33), 0.25, 'sine', 0.12, t + 0.1);
     },
+    // Collection fanfare; starts just after the toast chime it accompanies.
+    badge: () => {
+      const t = ctx.currentTime + 0.22;
+      [26, 31, 33, 38].forEach((n, i) => {
+        blip(hz(n), hz(n), i === 3 ? 0.6 : 0.2, 'triangle', 0.13, t + i * 0.09);
+      });
+    },
     shutter: () => {
       whoosh(4000, 1500, 0.08, 0.35);
       setTimeout(() => ctx && whoosh(2500, 5000, 0.07, 0.3), 90);

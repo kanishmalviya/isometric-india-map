@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { polygonsOf, toWorld } from '../geo.js';
+import { clueFor } from '../passport.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -74,8 +75,17 @@ export function setupUI(ctx) {
   // ---------- info card ----------
   const card = $('card');
   let cardTarget = null;
+  const cardStamp = $('card-stamp');
+  const cardStampBtn = $('card-stamp-btn');
+  function syncCardStamp(entry, fresh = false) {
+    const stamped = !!entry && !!ctx.passport?.has(entry);
+    cardStamp.hidden = !stamped;
+    cardStamp.classList.toggle('fresh', fresh);
+    cardStampBtn.hidden = !entry || !ctx.passport || stamped;
+  }
   function showCard(entry) {
     app.classList.toggle('card-open', !!entry);
+    syncCardStamp(entry);
     if (!entry) {
       card.hidden = true;
       cardTarget = null;
@@ -345,6 +355,199 @@ export function setupUI(ctx) {
   });
   $('postcard-btn').addEventListener('click', () => ctx.onPostcard?.());
 
+  // ---------- explorer passport ----------
+  const passport = ctx.passport;
+  const ppModal = $('passport'),
+    ppBtn = $('passport-btn'),
+    ppCount = $('passport-count'),
+    ppList = $('passport-list'),
+    ppClose = $('passport-close'),
+    ppReset = $('passport-reset');
+  let resetArmed = null;
+  function disarmReset() {
+    clearTimeout(resetArmed);
+    resetArmed = null;
+    ppReset.textContent = 'Reset passport';
+    ppReset.classList.remove('armed');
+  }
+  function syncPassportBadge() {
+    const { count, total } = passport.progress();
+    ppCount.textContent = count;
+    ppBtn.setAttribute('aria-label', `Explorer passport: ${count} of ${total} places stamped`);
+  }
+  function renderPassport() {
+    const { count, total, collections } = passport.progress();
+    $('passport-total').textContent = `${count} / ${total}`;
+    $('passport-bar').style.width = `${total ? (100 * count) / total : 0}%`;
+    const frag = document.createDocumentFragment();
+    for (const c of collections) {
+      const sec = document.createElement('section');
+      sec.className = 'passport-group';
+      sec.classList.toggle('done', c.got === c.of);
+      const head = document.createElement('h3');
+      head.textContent = `${c.icon} ${c.title}`;
+      const tally = document.createElement('span');
+      tally.textContent = c.got === c.of ? `🏅 ${c.got}/${c.of}` : `${c.got}/${c.of}`;
+      head.append(tally);
+      const chips = document.createElement('div');
+      chips.className = 'passport-chips';
+      for (const { entry, stamped, date } of c.items) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'passport-chip';
+        if (stamped) {
+          chip.classList.add('stamped');
+          chip.style.setProperty('--tilt', `${stampTilt(entry)}deg`);
+          const icon = document.createElement('span');
+          icon.className = 'stamp-icon';
+          icon.textContent = entry.data.icon || c.icon;
+          const name = document.createElement('span');
+          name.className = 'stamp-name';
+          name.textContent = entry.data.name;
+          chip.append(icon, name);
+          const when = formatStampDate(date);
+          if (when) {
+            const small = document.createElement('small');
+            small.textContent = when;
+            chip.append(small);
+          }
+          chip.title = `Visit ${entry.data.name}`;
+          chip.addEventListener('click', () => {
+            closePassport(false);
+            onSelect(entry);
+            flyToEntry(entry);
+          });
+        } else {
+          chip.textContent = '?';
+          chip.title = 'Not stamped yet: show a clue';
+          chip.setAttribute('aria-label', `Unstamped ${c.title.toLowerCase()} place: show a clue`);
+          chip.setAttribute('aria-pressed', 'false');
+          chip.addEventListener('click', () => showClue(entry, chip));
+        }
+        chips.append(chip);
+      }
+      sec.dataset.c = c.id;
+      sec.append(head, chips);
+      frag.append(sec);
+    }
+    hideClue();
+    ppList.replaceChildren(frag);
+  }
+  // Small, stable tilt per place so the stamp page looks hand-stamped but never reshuffles.
+  function stampTilt(entry) {
+    let h = 0;
+    for (const ch of `${entry.kind}:${entry.data.name}`) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    return ((Math.abs(h) % 9) - 4) * 0.9;
+  }
+  function formatStampDate(date) {
+    if (!date) return '';
+    const [y, m, d] = date.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  const ppClue = $('passport-clue'),
+    ppClueText = $('passport-clue-text');
+  let clueEntry = null,
+    clueChip = null;
+  function showClue(entry, chip) {
+    if (clueEntry === entry) return hideClue();
+    hideClue();
+    clueEntry = entry;
+    clueChip = chip;
+    chip.setAttribute('aria-pressed', 'true');
+    ppClueText.textContent = `🔎 ${clueFor(entry)}`;
+    ppClue.hidden = false;
+  }
+  function hideClue() {
+    clueChip?.setAttribute('aria-pressed', 'false');
+    clueEntry = clueChip = null;
+    ppClue.hidden = true;
+  }
+  $('passport-clue-go').addEventListener('click', () => {
+    const entry = clueEntry;
+    if (!entry) return;
+    closePassport(false);
+    onSelect(entry);
+    flyToEntry(entry);
+  });
+  function openPassport() {
+    renderPassport();
+    ppModal.hidden = false;
+    ppList.scrollTop = 0;
+    ppClose.focus();
+  }
+  function closePassport(refocus = true) {
+    if (ppModal.hidden) return;
+    disarmReset();
+    hideClue();
+    ppModal.hidden = true;
+    if (refocus) ppBtn.focus();
+  }
+  if (passport) {
+    syncPassportBadge();
+    ppBtn.addEventListener('click', () => (ppModal.hidden ? openPassport() : closePassport()));
+    ppClose.addEventListener('click', () => closePassport());
+    ppModal.addEventListener('click', (e) => e.target === ppModal && closePassport());
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        // Close only the passport, not the card behind it (main.js deselects on Escape).
+        if (!ppModal.hidden) e.stopImmediatePropagation();
+        return closePassport();
+      }
+      if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+      if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        ppModal.hidden ? openPassport() : closePassport();
+      }
+    });
+    // Two-step confirm in the HUD: window.confirm() is silently blocked in embedded/sandboxed views.
+    ppReset.addEventListener('click', () => {
+      if (!resetArmed) {
+        resetArmed = setTimeout(disarmReset, 4000);
+        ppReset.textContent = 'Press again to remove every stamp';
+        ppReset.classList.add('armed');
+        return;
+      }
+      disarmReset();
+      passport.reset();
+      passportChanged();
+      renderPassport();
+      syncCardStamp(cardTarget);
+      toast('🛂 Passport reset. Every stamp has been removed.');
+    });
+    cardStampBtn.addEventListener('click', () => {
+      if (!cardTarget) return;
+      const entry = cardTarget;
+      const result = passport.stamp(entry);
+      const hadFocus = document.activeElement === cardStampBtn;
+      syncCardStamp(entry, result.isNew);
+      if (hadFocus) $('card-fly').focus();
+      if (result.isNew) onStamp(entry, result);
+    });
+  } else {
+    ppBtn.hidden = true;
+  }
+  function passportChanged() {
+    syncPassportBadge();
+    drawStampDots();
+    ctx.onPassportChange?.();
+  }
+  function onStamp(entry, { completed }) {
+    passportChanged();
+    const { count, total } = passport.progress();
+    ppBtn.classList.remove('bump');
+    void ppBtn.offsetWidth;
+    ppBtn.classList.add('bump');
+    if (count === total) {
+      toast(`🏆 Passport complete! You have stamped all ${total} places.`, 'View', openPassport, 6000);
+    } else if (completed.length) {
+      const c = completed[completed.length - 1];
+      toast(`🏅 Collection complete: ${c.title}!`, 'View', openPassport, 5000);
+    } else {
+      toast(`🛂 Stamped: ${entry.data.name} · ${count}/${total}`);
+      return;
+    }
+    sound.sfx('badge');
+  }
+
   // ---------- minimap size (compact by default, remembered) ----------
   const mmBox = $('minimap-box');
   const mmSize = $('mm-size');
@@ -430,6 +633,32 @@ export function setupUI(ctx) {
     g.textAlign = 'center';
     g.fillText('N', 166, 25);
   }
+  // Stamped places as red dots; redrawn only when the passport changes.
+  const stampLayer = document.createElement('canvas');
+  stampLayer.width = mm.width;
+  stampLayer.height = mm.height;
+  function drawStampDots() {
+    const g = stampLayer.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, stampLayer.width, stampLayer.height);
+    if (!passport) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#d8321f';
+    g.strokeStyle = '#fff';
+    g.lineWidth = 1;
+    const seen = new Set();
+    for (const c of passport.progress().collections)
+      for (const { entry, stamped } of c.items) {
+        if (!stamped || seen.has(entry) || !entry.world) continue;
+        seen.add(entry);
+        const [u, v] = toMM(...entry.world);
+        g.beginPath();
+        g.arc(u, v, entry.kind === 'state' ? 3 : 2.4, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
+  }
+  drawStampDots();
   const corners = [
     new THREE.Vector2(-1, -1),
     new THREE.Vector2(1, -1),
@@ -442,6 +671,7 @@ export function setupUI(ctx) {
     if (mm.offsetParent === null) return;
     mctx.setTransform(1, 0, 0, 1, 0, 0);
     mctx.drawImage(base, 0, 0);
+    mctx.drawImage(stampLayer, 0, 0);
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const pts = corners.map((c) => {
       const p = controls.ground(c, tmp);
