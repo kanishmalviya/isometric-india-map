@@ -100,6 +100,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .layers input { appearance: none; width: 20px; height: 20px; border: 2px solid var(--wood-dark); border-radius: 6px; background: #d9c39a; display: grid; place-items: center; cursor: pointer; margin: 0; }
 .layers input:checked { background: linear-gradient(#8fe063, #3c9a22); }
 .layers input:checked::after { content: '✔'; color: #fff; font-size: 13px; text-shadow: 0 1px 0 #000; }
+/* Tourist-spot filters: a compact row of emoji chips under Landmarks. The checkbox stays focusable but invisible. */
+.layer-spots { display: flex; gap: 4px; margin: 0 0 2px 26px; padding: 0; border: 0; min-width: 0; transition: opacity .2s; }
+.layers .spot { position: relative; display: grid; place-items: center; width: 30px; height: 28px; border-radius: 8px; border: 2px solid var(--wood-dark); background: #d9c39a; font-size: 15px; text-shadow: none; filter: grayscale(1); opacity: .55; transition: opacity .15s, filter .15s, background .15s; }
+.layers .spot input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; }
+.layers .spot input:checked::after { content: none; }
+.layers .spot:has(input:checked) { background: linear-gradient(#8fe063, #3c9a22); filter: none; opacity: 1; }
+.layers .spot:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+.layers .spot:hover { opacity: 1; }
+.layers label:has([data-layer="landmarks"]:not(:checked)) + .layer-spots { opacity: .4; }
 
 /* ---------- world (time & seasons) ---------- */
 .world { position: absolute; top: calc(80px + var(--sa-t)); right: calc(var(--edge) + var(--sa-r)); width: 206px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; text-shadow: var(--stroke); }
@@ -209,6 +218,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .passport-group[data-c="wonders"] { --stamp: #8a3fa8; }
 .passport-group[data-c="sacred"] { --stamp: #c25a0c; }
 .passport-group[data-c="wild"] { --stamp: #1f7a6a; }
+.passport-group[data-c="beaches"] { --stamp: #1c7bb8; }
+.passport-group[data-c="mountains"] { --stamp: #5a6270; }
 .passport-chip { min-width: 30px; min-height: 28px; padding: 3px 9px; border-radius: 8px; font: 600 13px 'Segoe UI', system-ui, sans-serif; color: #9a8466; background: #e6d3a8; border: 2px dashed #c6aa76; cursor: help; }
 .passport-chip:not(.stamped):hover, .passport-chip[aria-pressed="true"] { color: var(--ink); border-color: var(--stamp); border-style: solid; }
 /* Stamped places look like inked rubber stamps: double border, collection colour, slight tilt, date. */
@@ -310,7 +321,8 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
 /* Short screens (phones in landscape, small laptop windows): flatter panels, horizontal controls. */
 @media (max-height: 520px) {
   .layers { display: grid; grid-template-columns: auto auto; column-gap: 10px; row-gap: 2px; font-size: 13px; top: calc(66px + var(--sa-t)); padding: 6px 10px 8px; }
-  .layers .panel-title { grid-column: 1 / -1; }
+  .layers .panel-title, .layer-spots { grid-column: 1 / -1; }
+  .layer-spots { margin-left: 0; }
   .world { top: calc(66px + var(--sa-t)); }
   .zoom-controls { flex-direction: row-reverse; }
   .zoom-controls .btn { width: 44px; height: 44px; font-size: 23px; }

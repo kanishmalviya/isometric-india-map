@@ -1,27 +1,8 @@
 import { slug } from './share.js';
+import { SPOT_CATEGORIES, spotCategory } from './spots.js';
 
 // Explorer passport: the player stamps places from their info card; stamps fill themed collections.
 export const PASSPORT_KEY = 'indiascape-passport';
-
-const WONDERS = new Set([
-  'taj',
-  'indiagate',
-  'minar',
-  'redfort',
-  'gateway',
-  'charminar',
-  'hawamahal',
-  'victoria',
-  'palace',
-  'konark',
-  'statue',
-  'ruins',
-  'caves',
-  'gumbaz',
-]);
-const SACRED = new Set(['temple', 'gopuram', 'golden', 'stupa', 'monastery']);
-const WILD = new Set(['rhino', 'tiger', 'houseboat', 'salt', 'lake', 'dallake', 'falls', 'rootbridge', 'rock']);
-const isLandmark = (set) => (e) => e.kind === 'landmark' && set.has(e.data.type);
 
 export const COLLECTIONS = [
   { id: 'states', title: 'States & UTs', icon: '🗺️', match: (e) => e.kind === 'state' },
@@ -32,9 +13,12 @@ export const COLLECTIONS = [
     match: (e) => e.kind === 'city' && (e.data.tier === 'national' || e.data.tier === 'capital'),
   },
   { id: 'cities', title: 'Big Cities', icon: '🌆', match: (e) => e.kind === 'city' && e.data.tier === 'major' },
-  { id: 'wonders', title: 'Wonders', icon: '🕌', match: isLandmark(WONDERS) },
-  { id: 'sacred', title: 'Sacred Trail', icon: '🛕', match: isLandmark(SACRED) },
-  { id: 'wild', title: 'Wild India', icon: '🐅', match: isLandmark(WILD) },
+  ...SPOT_CATEGORIES.map(({ id, title, icon }) => ({
+    id,
+    title,
+    icon,
+    match: (e) => e.kind === 'landmark' && spotCategory(e.data) === id,
+  })),
 ];
 
 export const stampId = (entry) => `${entry.kind}:${slug(entry.data.name)}`;

@@ -7,6 +7,7 @@ import { createPerf } from './perf.js';
 import * as places from './places.js';
 import { makePostcard } from './postcard.js';
 import { applyView, encodeView, parseView } from './share.js';
+import { spotCategory } from './spots.js';
 import { Labels } from './ui/labels.js';
 import { setupUI } from './ui/ui.js';
 import { biome, mountainField } from './world/biome.js';
@@ -112,8 +113,9 @@ async function main() {
   places.LANDMARKS.forEach((l) => {
     const lon = l.lon + (l.dx ?? 0),
       lat = l.lat + (l.dy ?? 0);
-    const entry = { kind: 'landmark', data: l, world: toWorld(lon, lat), zoom: 10 };
+    const entry = { kind: 'landmark', data: l, world: toWorld(lon, lat), zoom: 10, cat: spotCategory(l) };
     entry.holder = placeModel(landmarkGroup, landmarkModel(l), lon, lat, 0.9, entry);
+    entry.holder.userData.cat = entry.cat;
     entries.push(entry);
   });
   for (const s of terrain.states) {
@@ -219,7 +221,8 @@ async function main() {
         offsetY: -30,
         priority: 30,
         maxW: 150,
-        layer: 'landmarks',
+        layer: e.cat ?? 'landmarks',
+        group: 'landmarks',
         entry: e,
       });
     }
@@ -287,7 +290,8 @@ async function main() {
     raycaster.setFromCamera(ndc, camera);
     const targets = [];
     if (cityGroup.visible) targets.push(...cityGroup.children.map((h) => h.children[0]));
-    if (landmarkGroup.visible) targets.push(...landmarkGroup.children.map((h) => h.children[0]));
+    // Raycasting ignores `visible`, so skip landmarks hidden by zoom or a tourist-spot layer.
+    if (landmarkGroup.visible) for (const h of landmarkGroup.children) if (h.visible) targets.push(h.children[0]);
     const hitModel = raycaster.intersectObjects(targets, false)[0];
     if (hitModel) return hitModel.object.userData.entry;
     if (life.group.visible) {
@@ -466,8 +470,8 @@ async function main() {
         h.scale.set(s, s * (1 + b * 0.5), s);
       }
     }
-    // Landmark models are hidden at the widest zooms to avoid clutter.
-    for (const h of landmarkGroup.children) h.visible = vw < 260;
+    // Landmark models are hidden at the widest zooms to avoid clutter, and per tourist-spot layer.
+    for (const h of landmarkGroup.children) h.visible = vw < 260 && ui.layers[h.userData.cat] !== false;
     // Neighbour peaks rise out of the relief shading as you zoom in (semantic zoom).
     const rise = perf.state.lite ? 0 : 1 - THREE.MathUtils.smoothstep(vw, 120, 210);
     props.farMountains.visible = rise > 0.01;

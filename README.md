@@ -51,7 +51,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 | Zoom out (touch) | Two-finger tap; double-tap zooms in |
 | Mute / unmute | `M` or the 🔊 button |
 | Explorer passport | `P` or the 🛂 button |
-| Toggle layers | Layers panel (cities, landmarks, rivers, trees, labels) |
+| Toggle layers | Layers panel (cities, landmarks, rivers, trees, labels); the chips under Landmarks filter Wonders, Sacred Trail, Wild India, Beaches and Mountains |
 
 ## Features
 
@@ -79,7 +79,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 - **Lite mode:** a ⚡ toggle in the Layers panel lowers resolution and drops shadows, rain and some moving life. It switches on automatically on low-end devices or if the frame rate stays low (with an Undo).
 - **Share links:** the address keeps track of the view, like Google Maps: `#@lat,lon,zoomz,bearingb[,place][,t=hour],s=season`. The 🔗 button copies it, and opening the link restores the same spot, rotation, selected place, time and season.
 - **Postcards:** the 📸 button renders the current view as a framed "Greetings from …" postcard PNG with labels and a stamp. You can download it or use your device's share sheet.
-- **Explorer passport:** press 🛂 Stamp on a place's card to add it to your passport (🛂 or `P`). Stamps fill six collections: States & UTs, Capital Cities, Big Cities, Wonders, Sacred Trail and Wild India. Each stamp is dated, and stamped places get a ✓ on the map and a red dot on the minimap. Tap an unstamped `?` for a clue, or press 🧭 Next stamp to fly to the closest unstamped place. Stamps raise your explorer rank from Tourist to Legend of Bharat and unlock achievements such as Four Metros, Golden Triangle and Seven Sisters. A fanfare plays when a collection is complete, and tapping a stamped place flies you back to it. Progress stays in your browser.
+- **Explorer passport:** press 🛂 Stamp on a place's card to add it to your passport (🛂 or `P`). Stamps fill eight collections: States & UTs, Capital Cities, Big Cities, Wonders, Sacred Trail, Wild India, Beaches and Mountains. Each stamp is dated, and stamped places get a ✓ on the map and a red dot on the minimap. Tap an unstamped `?` for a clue, or press 🧭 Next stamp to fly to the closest unstamped place. Stamps raise your explorer rank from Tourist to Legend of Bharat and unlock achievements such as Four Metros, Golden Triangle and Seven Sisters. A fanfare plays when a collection is complete, and tapping a stamped place flies you back to it. Progress stays in your browser.
 
 ## Project structure
 
@@ -95,6 +95,7 @@ src/
   share.js              Share-link (URL hash) parsing and formatting
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
+  spots.js              Tourist-spot categories shared by layers and passport
   perf.js               Lite mode and frame-rate watchdog
   style.css             All HUD styling and responsive layout
   audio/sound.js        Procedural music, ambience and effects (Web Audio)

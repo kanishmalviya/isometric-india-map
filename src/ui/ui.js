@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { polygonsOf, toWorld } from '../geo.js';
 import { clueFor } from '../passport.js';
+import { SPOT_CATEGORIES } from '../spots.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -214,6 +215,8 @@ export function setupUI(ctx) {
     cb.addEventListener('change', () => {
       layers[cb.dataset.layer] = cb.checked;
       onLayer(cb.dataset.layer, cb.checked);
+      const spot = SPOT_CATEGORIES.find((c) => c.id === cb.dataset.layer);
+      if (spot) toast(`${spot.icon} ${spot.title} ${cb.checked ? 'shown' : 'hidden'}`);
     });
   }
   $('zoom-in').addEventListener('click', () => controls.zoomBy(2));

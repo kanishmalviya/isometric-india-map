@@ -10,7 +10,8 @@ export class Labels {
     this.v = new THREE.Vector3();
   }
 
-  // opts: { text, pos:Vector3, kind, priority, minW, maxW, icon, data, layer }
+  // opts: { text, pos:Vector3, kind, priority, minW, maxW, icon, data, layer, group }
+  // `layer` and the optional parent `group` must both be switched on for the label to show.
   add(opts) {
     const div = document.createElement('div');
     div.className = `label label-${opts.kind}`;
@@ -53,6 +54,7 @@ export class Labels {
       const ok =
         this.enabled &&
         (!it.layer || layers[it.layer] !== false) &&
+        (!it.group || layers[it.group] !== false) &&
         viewWidth <= (it.maxW ?? Infinity) &&
         viewWidth >= (it.minW ?? 0);
       if (!ok) {
