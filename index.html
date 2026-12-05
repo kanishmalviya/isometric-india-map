@@ -41,6 +41,13 @@
         <div class="panel-title">Layers</div>
         <label><input type="checkbox" data-layer="cities" checked /><span>🏘️ Cities</span></label>
         <label><input type="checkbox" data-layer="landmarks" checked /><span>🛕 Landmarks</span></label>
+        <fieldset class="layer-spots" aria-label="Tourist spots">
+          <label class="spot" title="Wonders"><input type="checkbox" data-layer="wonders" aria-label="Wonders" checked /><span aria-hidden="true">🕌</span></label>
+          <label class="spot" title="Sacred Trail"><input type="checkbox" data-layer="sacred" aria-label="Sacred Trail" checked /><span aria-hidden="true">🛕</span></label>
+          <label class="spot" title="Wild India"><input type="checkbox" data-layer="wild" aria-label="Wild India" checked /><span aria-hidden="true">🐅</span></label>
+          <label class="spot" title="Beaches"><input type="checkbox" data-layer="beaches" aria-label="Beaches" checked /><span aria-hidden="true">🏖️</span></label>
+          <label class="spot" title="Mountains"><input type="checkbox" data-layer="mountains" aria-label="Mountains" checked /><span aria-hidden="true">🏔️</span></label>
+        </fieldset>
         <label><input type="checkbox" data-layer="rivers" checked /><span>🌊 Rivers</span></label>
         <label><input type="checkbox" data-layer="trees" checked /><span>🌳 Forests</span></label>
         <label><input type="checkbox" data-layer="labels" checked /><span>🏷️ Labels</span></label>
@@ -113,6 +120,8 @@
           <button type="button" class="mini-btn passport-reset" id="passport-reset">Reset passport</button>
         </div>
       </div>
+
+      <button type="button" id="city-back" class="city-back" title="Back to the map of India (Esc)" hidden>‹ India · <span id="city-back-name"></span></button>
 
       <div id="card" class="card" hidden>
         <button type="button" class="card-close" id="card-close" title="Close">✕</button>

@@ -32,7 +32,7 @@ First public version.
 - Lite mode that turns on automatically on low-end devices or when the frame
   rate stays low.
 - An Explorer passport (🛂 button or `P`): press 🛂 Stamp on a place's card to
-  collect it. Stamps fill six themed collections with a fanfare when one is
+  collect it. Stamps fill eight themed collections with a fanfare when one is
   complete, and stamped places can be revisited from the passport. Progress is
   saved in your browser only, and pressing Reset passport twice clears it.
   Stamps show as dated, tilted ink stamps in each collection's colour, stamped
@@ -41,8 +41,27 @@ First public version.
   Explorer ranks run from Tourist to Legend of Bharat, six achievements (such
   as Golden Triangle and Seven Sisters) unlock for themed sets of stamps, and
   🧭 Next stamp flies you to the closest place you have not stamped.
+- 56 more cities, including Vadodara, Nashik, Prayagraj, Gwalior, Tirupati,
+  Kozhikode, Manali, Ooty, Ujjain, Jhansi, Siliguri and Dibrugarh, each with an
+  info card and a passport stamp.
+- 20 travel destinations with 3D models: tiger reserves such as Jim Corbett and
+  Ranthambore, lakes such as Chilika, Loktak and Tsomgo, Jog Falls, Radhanagar
+  Beach, Ellora and Bhimbetka caves, Chittorgarh Fort, and pilgrim sites such as
+  Bodh Gaya, Vaishno Devi, Badrinath and Rameswaram.
+- Tourist-spot layers: a row of 🕌 Wonders, 🛕 Sacred Trail, 🐅 Wild India,
+  🏖️ Beaches and 🏔️ Mountains toggles under Landmarks in the Layers panel
+  shows or hides each kind of landmark and its label.
+- 10 new beaches and mountains with their own 3D models and passport
+  collections: Palolem, Om Beach, Gopalpur, Nagoa, Minicoy Island,
+  Kangchenjunga, Nanda Devi, Gulmarg, Munnar and Mahabaleshwar. Radhanagar
+  Beach moves to the Beaches collection.
 - A GitHub button in the top bar that opens the project's source code in a new
   tab.
+- City Explorer for all 111 cities: press Explore city ➜ on the
+  city's card to zoom right in and see its forts, temples, markets, parks and
+  museums as pins on the map. The card lists the places with kind filters, and
+  ‹ India, Esc or zooming out returns to the full map. Share links keep the
+  city and the chosen place.
 
 ### Contributors
 

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { SPOT_KINDS } from '../citymode.js';
 import { polygonsOf, toWorld } from '../geo.js';
 import { clueFor } from '../passport.js';
+import { SPOT_CATEGORIES } from '../spots.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -81,7 +83,61 @@ export function setupUI(ctx) {
     const stamped = !!entry && !!ctx.passport?.has(entry);
     cardStamp.hidden = !stamped;
     cardStamp.classList.toggle('fresh', fresh);
-    cardStampBtn.hidden = !entry || !ctx.passport || stamped;
+    cardStampBtn.hidden = !entry || entry.kind === 'spot' || !ctx.passport || stamped;
+  }
+
+  // "Things to see" list with kind filters, shown on the city card inside City Explorer.
+  function spotSection() {
+    const spots = ctx.cityMode.spots();
+    const wrap = document.createElement('div');
+    wrap.className = 'city-spots';
+    const title = document.createElement('div');
+    title.className = 'city-spots-title';
+    title.textContent = `Things to see (${spots.length})`;
+    const chips = document.createElement('div');
+    chips.className = 'city-spots-chips';
+    const list = document.createElement('ul');
+    list.className = 'city-spots-list';
+    const kinds = [...new Set(spots.map((e) => e.data.kind))];
+    const rows = spots.map((e) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      const ic = document.createElement('span');
+      ic.className = 'ic';
+      ic.textContent = e.data.icon;
+      const nm = document.createElement('span');
+      nm.className = 'nm';
+      nm.textContent = e.data.name;
+      const kd = document.createElement('small');
+      kd.textContent = SPOT_KINDS[e.data.kind]?.one ?? '';
+      b.append(ic, nm, kd);
+      b.addEventListener('click', () => {
+        onSelect(e);
+        flyToEntry(e);
+      });
+      li.appendChild(b);
+      list.appendChild(li);
+      return { li, kind: e.data.kind };
+    });
+    const chipEls = [];
+    const apply = (kind) => {
+      ctx.onSpotFilter?.(kind);
+      for (const c of chipEls) c.el.classList.toggle('on', c.kind === kind);
+      for (const r of rows) r.li.hidden = !!kind && r.kind !== kind;
+    };
+    for (const kind of [null, ...kinds]) {
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'chip';
+      c.textContent = kind ? `${SPOT_KINDS[kind].icon} ${SPOT_KINDS[kind].label}` : 'All';
+      c.addEventListener('click', () => apply(kind === ctx.cityMode.filter() ? null : kind));
+      chips.appendChild(c);
+      chipEls.push({ el: c, kind });
+    }
+    wrap.append(title, chips, list);
+    apply(ctx.cityMode.filter());
+    return wrap;
   }
   function showCard(entry) {
     app.classList.toggle('card-open', !!entry);
@@ -94,7 +150,14 @@ export function setupUI(ctx) {
     cardTarget = entry;
     const d = entry.data;
     let kicker, icon, body;
-    if (entry.kind === 'state') {
+    const inCity = !!ctx.cityMode && ctx.cityMode.city() === entry;
+    const spotN = entry.kind === 'city' && !inCity ? (ctx.spotCount?.(entry) ?? 0) : 0;
+    if (entry.kind === 'spot') {
+      const k = SPOT_KINDS[d.kind];
+      kicker = `${k?.one ?? 'Spot'} · ${d.place}`;
+      icon = d.icon;
+      body = `<dl class="stats"><dt>City</dt><dd>${esc(d.place)}</dd><dt>Location</dt><dd>${d.lat.toFixed(3)}°N, ${d.lon.toFixed(3)}°E</dd></dl><p>${esc(d.desc)}</p>`;
+    } else if (entry.kind === 'state') {
       const info = d.info || {};
       kicker = info.type || 'Region';
       icon = info.type === 'Union Territory' ? '🏳️' : '🚩';
@@ -110,14 +173,39 @@ export function setupUI(ctx) {
     $('card-kicker').textContent = kicker;
     $('card-icon').textContent = icon;
     $('card-title').textContent = d.name;
-    $('card-body').innerHTML = body;
+    const cardBody = $('card-body');
+    cardBody.innerHTML = body;
+    if (spotN) {
+      const hint = document.createElement('p');
+      hint.className = 'city-hint';
+      hint.textContent = `🔎 Press Explore to see ${spotN} places to visit here.`;
+      cardBody.appendChild(hint);
+    }
+    if (inCity) cardBody.appendChild(spotSection());
+    cardFly.hidden = inCity;
+    cardFly.textContent = spotN ? 'Explore city ➜' : 'Visit ➜';
+    card.classList.toggle('card-city', inCity);
     card.hidden = false;
     card.style.animation = 'none';
     void card.offsetWidth;
     card.style.animation = '';
   }
   $('card-close').addEventListener('click', () => onSelect(null));
-  $('card-fly').addEventListener('click', () => cardTarget && flyToEntry(cardTarget));
+  const cardFly = $('card-fly');
+  cardFly.addEventListener('click', () => {
+    if (!cardTarget) return;
+    if (ctx.onVisit?.(cardTarget)) ctx.sound?.sfx('fly');
+    else flyToEntry(cardTarget);
+  });
+
+  // Back pill shown while exploring a city.
+  const cityBack = $('city-back');
+  cityBack.addEventListener('click', () => ctx.onExitCity?.());
+  function setCityMode(city) {
+    document.body.classList.toggle('city-mode', !!city);
+    cityBack.hidden = !city;
+    $('city-back-name').textContent = city ? city.data.name : '';
+  }
 
   function flyToEntry(entry) {
     const [x, z] = entry.world;
@@ -214,6 +302,8 @@ export function setupUI(ctx) {
     cb.addEventListener('change', () => {
       layers[cb.dataset.layer] = cb.checked;
       onLayer(cb.dataset.layer, cb.checked);
+      const spot = SPOT_CATEGORIES.find((c) => c.id === cb.dataset.layer);
+      if (spot) toast(`${spot.icon} ${spot.title} ${cb.checked ? 'shown' : 'hidden'}`);
     });
   }
   $('zoom-in').addEventListener('click', () => controls.zoomBy(2));
@@ -791,5 +881,16 @@ export function setupUI(ctx) {
     tip.hidden = false;
   }
 
-  return { showCard, drawMinimap, layers, tooltip, flyToEntry, toast, showPostcard, syncWorld, syncSound };
+  return {
+    showCard,
+    drawMinimap,
+    layers,
+    tooltip,
+    flyToEntry,
+    toast,
+    showPostcard,
+    syncWorld,
+    syncSound,
+    setCityMode,
+  };
 }

@@ -66,6 +66,23 @@ describe('encodeView and parseView', () => {
     expect(parseView(hash).bearing).toBe(270);
   });
 
+  test('round-trips City Explorer city and spot without a plain place slug', () => {
+    const city = { kind: 'city', data: { name: 'Jaipur' } };
+    const spot = { kind: 'spot', data: { name: 'Hawa Mahal' } };
+    const hash = encodeView({ controls: fakeControls(), selected: spot, env: null, city });
+    const v = parseView(hash);
+    expect(v).toMatchObject({ city: 'jaipur', spot: 'hawa-mahal' });
+    expect(v.place).toBeUndefined();
+  });
+
+  test('encodes only the city when the city itself is selected in City Explorer', () => {
+    const city = { kind: 'city', data: { name: 'New Delhi' } };
+    const v = parseView(encodeView({ controls: fakeControls(), selected: city, env: null, city }));
+    expect(v.city).toBe('new-delhi');
+    expect(v.spot).toBeUndefined();
+    expect(v.place).toBeUndefined();
+  });
+
   test('accepts URL-encoded hashes', () => {
     expect(parseView('#%4028.6,77.2,3z')).toMatchObject({ lat: 28.6, lon: 77.2, zoom: 3 });
   });
