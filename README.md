@@ -51,6 +51,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 | Zoom out (touch) | Two-finger tap; double-tap zooms in |
 | Mute / unmute | `M` or the 🔊 button |
 | Explorer passport | `P` or the 🛂 button |
+| Explore a city | Explore city ➜ on any city's card; ‹ India, `Esc` or zooming out returns |
 | Toggle layers | Layers panel (cities, landmarks, rivers, trees, labels); the chips under Landmarks filter Wonders, Sacred Trail, Wild India, Beaches and Mountains |
 
 ## Features
@@ -96,6 +97,7 @@ src/
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
   spots.js              Tourist-spot categories shared by layers and passport
+  citymode.js           City Explorer: zoomed-in city view with its tourist spots
   perf.js               Lite mode and frame-rate watchdog
   style.css             All HUD styling and responsive layout
   audio/sound.js        Procedural music, ambience and effects (Web Audio)

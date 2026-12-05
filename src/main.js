@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { createSound } from './audio/sound.js';
 import { MapControls } from './camera/controls.js';
+import { CITY_MAX_ZOOM, createCityMode, fitView, shouldExit, spotsFor } from './citymode.js';
 import { toLonLat, toWorld } from './geo.js';
 import { createPassport } from './passport.js';
 import { createPerf } from './perf.js';
 import * as places from './places.js';
 import { makePostcard } from './postcard.js';
-import { applyView, encodeView, parseView } from './share.js';
+import { applyView, encodeView, parseView, slug } from './share.js';
 import { spotCategory } from './spots.js';
 import { Labels } from './ui/labels.js';
 import { setupUI } from './ui/ui.js';
@@ -160,6 +161,7 @@ async function main() {
   const sound = createSound();
   const perf = createPerf({ renderer, sun, env, life, props, onResize: () => resize() });
   const passport = createPassport({ entries });
+  const cityMode = createCityMode({ scene, terrain, labels });
   const ui = setupUI({
     controls,
     data,
@@ -175,6 +177,11 @@ async function main() {
     onPostcard: postcard,
     passport,
     onPassportChange: () => syncStampMarks(),
+    cityMode,
+    spotCount: (entry) => (entry?.kind === 'city' ? spotsFor(places.CITY_SPOTS, entry.data.name).length : 0),
+    onVisit: (entry) => enterCity(entry),
+    onExitCity: () => exitCity(true),
+    onSpotFilter: (kind) => cityMode.setFilter(kind),
   });
   // A small ✓ badge on the map label of every stamped place.
   function syncStampMarks() {
@@ -266,6 +273,13 @@ async function main() {
   let selected = null;
   let hovered = null;
   function select(entry) {
+    if (cityMode.active()) {
+      const city = cityMode.city();
+      // Closing a spot goes back to its city; closing the city leaves City Explorer.
+      if (!entry && selected?.kind === 'spot') entry = city;
+      else if (!entry) return exitCity(true);
+      else if (entry.kind !== 'spot' && entry !== city) exitCity(false);
+    }
     if (entry !== selected) sound.sfx(entry ? 'select' : 'deselect');
     if (selected?.state) selected.state.top.userData.u.uSelect.value = 0;
     selected = entry;
@@ -274,7 +288,51 @@ async function main() {
     ui.showCard(entry);
     queueHash();
   }
+  // ---------- City Explorer ----------
+  const BASE_MAX_ZOOM = controls.maxZoom;
+  let cityFit = null;
+  let cityArrived = false;
+  let restoreZoomCap = false;
+  function enterCity(entry, { fly = true } = {}) {
+    const spots = spotsFor(places.CITY_SPOTS, entry?.data.name);
+    if (entry?.kind !== 'city' || !spots.length) return false;
+    if (cityMode.active()) cityMode.exit();
+    cityMode.enter(entry, spots);
+    cityFit = fitView(
+      cityMode.spots().map((e) => e.world),
+      { aspect: host.clientWidth / host.clientHeight, frustum: FRUSTUM_H },
+    );
+    cityFit.zoom = Math.min(cityFit.zoom, CITY_MAX_ZOOM);
+    cityGroup.visible = landmarkGroup.visible = false;
+    controls.maxZoom = CITY_MAX_ZOOM;
+    restoreZoomCap = false;
+    cityArrived = !fly;
+    if (fly) controls.flyTo(cityFit.x, cityFit.z, cityFit.zoom, 1800);
+    ui.setCityMode(entry);
+    if (selected !== entry) select(entry);
+    else ui.showCard(entry);
+    queueHash();
+    return true;
+  }
+  function exitCity(fly) {
+    if (!cityMode.active()) return;
+    const city = cityMode.city();
+    cityMode.exit();
+    cityFit = null;
+    cityGroup.visible = ui.layers.cities !== false;
+    landmarkGroup.visible = ui.layers.landmarks !== false;
+    ui.setCityMode(null);
+    // The zoom cap drops back once any flight out has finished (see the frame loop).
+    restoreZoomCap = true;
+    if (fly) controls.flyTo(city.world[0], city.world[1], Math.min(BASE_MAX_ZOOM, 7), 1400);
+    if (selected?.kind === 'spot') selected = city;
+    if (selected === city) ui.showCard(city);
+    queueHash();
+  }
+
   function applyLayer(layer, on) {
+    // City Explorer keeps the national models hidden; exitCity restores them from the layer state.
+    if (cityMode.active() && (layer === 'cities' || layer === 'landmarks')) return;
     if (layer === 'cities') cityGroup.visible = on;
     if (layer === 'landmarks') landmarkGroup.visible = on;
     if (layer === 'rivers') terrain.rivers.visible = on;
@@ -288,6 +346,13 @@ async function main() {
   const stateMeshes = terrain.states.map((s) => s.mesh);
   function pick(ndc) {
     raycaster.setFromCamera(ndc, camera);
+    if (cityMode.active()) {
+      // Inside a city only its spots are clickable; empty ground does nothing.
+      const hit = raycaster.intersectObjects(cityMode.pickables(), true)[0];
+      let o = hit?.object;
+      while (o && !o.userData.entry) o = o.parent;
+      return o ? o.userData.entry : null;
+    }
     const targets = [];
     if (cityGroup.visible) targets.push(...cityGroup.children.map((h) => h.children[0]));
     // Raycasting ignores `visible`, so skip landmarks hidden by zoom or a tourist-spot layer.
@@ -318,6 +383,7 @@ async function main() {
   controls.on('hover', (ndc, ev) => setHover(ndc ? labels.hit(ev.clientX, ev.clientY) || pick(ndc) : null, ev));
   controls.on('click', (ndc, ev) => {
     const e = labels.hit(ev.clientX, ev.clientY) || pick(ndc);
+    if (!e && cityMode.active()) return;
     select(e && e === selected ? null : e);
   });
   renderer.domElement.addEventListener('pointerdown', () => ui.tooltip(null));
@@ -366,7 +432,7 @@ async function main() {
     clearTimeout(hashTimer);
     hashTimer = setTimeout(() => {
       if (controls.flight) return queueHash();
-      lastHash = encodeView({ controls, selected, env });
+      lastHash = encodeView({ controls, selected, env, city: cityMode.city() });
       history.replaceState(null, '', lastHash);
     }, 400);
   }
@@ -374,14 +440,21 @@ async function main() {
   function openHash(animate) {
     const v = parseView(location.hash);
     if (!v) return false;
+    const city = v.city ? entries.find((e) => e.kind === 'city' && slug(e.data.name) === v.city) : null;
+    if (city && city !== cityMode.city()) enterCity(city, { fly: false });
+    else if (!city && cityMode.active()) exitCity(false);
     const entry = applyView(v, { controls, entries, env, animate });
     ui.syncWorld();
-    if (entry) select(entry);
+    if (city && cityMode.active()) {
+      cityArrived = !animate;
+      const spot = v.spot ? cityMode.find((e) => slug(e.data.name) === v.spot) : null;
+      select(spot ?? city);
+    } else if (entry) select(entry);
     return true;
   }
   window.addEventListener('hashchange', () => location.hash !== lastHash && openHash(true));
   async function copyLink() {
-    lastHash = encodeView({ controls, selected, env });
+    lastHash = encodeView({ controls, selected, env, city: cityMode.city() });
     history.replaceState(null, '', lastHash);
     try {
       await navigator.clipboard.writeText(location.href);
@@ -481,7 +554,26 @@ async function main() {
       h.visible = tier !== 'major' || vw < 200;
     }
 
-    if (selected) {
+    if (cityMode.active()) {
+      if (!controls.flight) cityArrived = true;
+      const dist = Math.hypot(controls.target.x - cityFit.x, controls.target.z - cityFit.z);
+      if (cityArrived && !controls.flight && shouldExit({ vw, dist })) exitCity(false);
+      else cityMode.update(t, vw, perf.state.lite);
+    } else if (restoreZoomCap && !controls.flight) {
+      restoreZoomCap = false;
+      controls.maxZoom = BASE_MAX_ZOOM;
+      controls.setZoom(camera.zoom);
+      controls.logZT = Math.min(controls.logZT, controls.logZ);
+    }
+
+    if (selected?.kind === 'spot') {
+      const p = selected.holder.position;
+      const s = vw * 0.018;
+      marker.position.set(p.x, p.y + 2.6 * s + Math.abs(Math.sin(t * 4)) * 0.3 * s, p.z);
+      marker.scale.setScalar(s * 0.6);
+      marker.rotation.y = t * 2;
+      marker.visible = true;
+    } else if (selected && !cityMode.active()) {
       const p = selected.holder ? selected.holder.position : null;
       const [x, z] = p ? [p.x, p.z] : selected.world;
       const y =

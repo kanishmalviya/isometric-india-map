@@ -57,6 +57,11 @@ First public version.
   Beach moves to the Beaches collection.
 - A GitHub button in the top bar that opens the project's source code in a new
   tab.
+- City Explorer for all 111 cities: press Explore city ➜ on the
+  city's card to zoom right in and see its forts, temples, markets, parks and
+  museums as pins on the map. The card lists the places with kind filters, and
+  ‹ India, Esc or zooming out returns to the full map. Share links keep the
+  city and the chosen place.
 
 ### Contributors
 

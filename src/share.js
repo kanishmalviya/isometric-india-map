@@ -1,6 +1,7 @@
 import { toLonLat, toWorld } from './geo.js';
 
-// Shareable view links: #@lat,lon,ZOOMz,BEARINGb[,place-slug][,t=HOUR][,s=SEASON]
+// Shareable view links: #@lat,lon,ZOOMz,BEARINGb[,place-slug][,city=SLUG][,spot=SLUG][,t=HOUR][,s=SEASON]
+// `city` marks City Explorer mode; `spot` is a tourist spot inside it.
 export const slug = (s) =>
   String(s)
     .toLowerCase()
@@ -8,7 +9,7 @@ export const slug = (s) =>
     .replace(/[^\w]+/g, '-')
     .replace(/^-|-$/g, '');
 
-export function encodeView({ controls, selected, env }) {
+export function encodeView({ controls, selected, env, city }) {
   const [lon, lat] = toLonLat(controls.target.x, controls.target.z);
   const deg = Math.round((-controls.bearing() * 180) / Math.PI);
   const parts = [
@@ -17,7 +18,10 @@ export function encodeView({ controls, selected, env }) {
     `${controls.camera.zoom.toFixed(2)}z`,
     `${((deg % 360) + 360) % 360}b`,
   ];
-  if (selected) parts.push(slug(selected.data.name));
+  if (city) {
+    parts.push(`city=${slug(city.data.name)}`);
+    if (selected?.kind === 'spot') parts.push(`spot=${slug(selected.data.name)}`);
+  } else if (selected) parts.push(slug(selected.data.name));
   if (env) {
     // Only pin the hour when the player paused the day cycle.
     if (!env.env.auto) parts.push(`t=${env.env.hour.toFixed(1)}`);
@@ -36,7 +40,11 @@ export function parseView(hash) {
     const bearing = /^(-?[\d.]+)b$/.exec(p);
     const hour = /^t=([\d.]+)$/.exec(p);
     const season = /^s=(\w+)$/.exec(p);
+    const city = /^city=([\w-]+)$/.exec(p);
+    const spot = /^spot=([\w-]+)$/.exec(p);
     if (zoom) out.zoom = +zoom[1];
+    else if (city) out.city = city[1];
+    else if (spot) out.spot = spot[1];
     else if (bearing) out.bearing = +bearing[1];
     else if (hour) out.hour = +hour[1];
     else if (season) out.season = season[1];

@@ -7,10 +7,12 @@ export class Labels {
     this.camera = camera;
     this.items = [];
     this.enabled = true;
+    // Only labels whose `scope` matches are shown; null is the normal map, 'city' is City mode.
+    this.scope = null;
     this.v = new THREE.Vector3();
   }
 
-  // opts: { text, pos:Vector3, kind, priority, minW, maxW, icon, data, layer, group }
+  // opts: { text, pos:Vector3, kind, priority, minW, maxW, icon, data, layer, group, scope }
   // `layer` and the optional parent `group` must both be switched on for the label to show.
   add(opts) {
     const div = document.createElement('div');
@@ -33,6 +35,12 @@ export class Labels {
     return item;
   }
 
+  remove(item) {
+    const i = this.items.indexOf(item);
+    if (i >= 0) this.items.splice(i, 1);
+    item.div.remove();
+  }
+
   // Labels don't receive pointer events (so drag/wheel reach the map); clicks are hit-tested here instead.
   hit(clientX, clientY) {
     const b = this.el.getBoundingClientRect();
@@ -53,6 +61,8 @@ export class Labels {
     for (const it of this.items) {
       const ok =
         this.enabled &&
+        !it.hidden &&
+        (it.scope ?? null) === this.scope &&
         (!it.layer || layers[it.layer] !== false) &&
         (!it.group || layers[it.group] !== false) &&
         viewWidth <= (it.maxW ?? Infinity) &&
