@@ -29,7 +29,7 @@
 }
 
 /* Every HUD block scales together so spacing stays proportional from phones to TVs. */
-.topbar, .sound-pop, .layers-pop, .world, .zoom-controls, .minimap, .card, .passport-box { zoom: var(--ui); }
+.topbar, .sound-pop, .layers-pop, .world-chip, .world-pop, .zoom-controls, .minimap, .card, .passport-box { zoom: var(--ui); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -135,9 +135,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .chip.off b { filter: grayscale(1); opacity: 0.6; }
 
 /* ---------- world (time & seasons) ---------- */
-.world { position: absolute; top: calc(80px + var(--sa-t)); right: calc(var(--edge) + var(--sa-r)); width: 206px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; text-shadow: var(--stroke); }
-.world-head { display: flex; justify-content: space-between; align-items: baseline; }
-.world-clock { font-size: 16px; font-variant-numeric: tabular-nums; }
+/* Status chip under the top-right buttons; opens the time slider and seasons. */
+.world-chip {
+  position: absolute; top: calc(var(--edge) + var(--sa-t) + 58px); right: calc(var(--edge) + var(--sa-r)); z-index: 3;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px 0 12px; border-radius: 18px; cursor: pointer;
+  font: 15px var(--font); color: #fff; text-shadow: var(--stroke); white-space: nowrap;
+  background: rgba(20, 30, 45, 0.78); border: 2px solid #000; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+.world-chip:hover, .world-chip.on { background: rgba(20, 30, 45, 0.95); }
+.world-chip .caret { font-size: 11px; opacity: 0.8; transition: transform 0.2s; }
+.world-chip.on .caret { transform: rotate(180deg); }
+.world-season { font-size: 15px; text-shadow: none; }
+.world-pop { position: absolute; top: calc(var(--edge) + var(--sa-t) + 102px); right: calc(var(--edge) + var(--sa-r)); width: 230px; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 10px; text-shadow: var(--stroke); animation: pop 0.2s cubic-bezier(0.3, 1.6, 0.6, 1); }
+.world-clock { font-variant-numeric: tabular-nums; }
 .world-time { display: flex; align-items: center; gap: 8px; }
 .world-time input { flex: 1; min-width: 0; width: 100%; appearance: none; height: 10px; border-radius: 6px; border: 2px solid var(--wood-dark); cursor: pointer; margin: 0;
   background: linear-gradient(90deg, #1b2550 0%, #1b2550 18%, #ff9a50 25%, #8fd3ff 35%, #8fd3ff 65%, #ff8a50 76%, #1b2550 84%, #1b2550 100%); }
@@ -401,8 +411,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
 @media (max-width: 700px) {
   :root { --edge: 10px; --gap: 8px; }
   .logo { display: none; }
-  .world { top: calc(70px + var(--sa-t)); width: 160px; padding: 6px 8px 8px; gap: 6px; }
-  .world-seasons button { height: 28px; font-size: 15px; }
+  .world-chip { top: calc(var(--edge) + var(--sa-t) + 48px); min-height: 32px; font-size: 14px; padding: 0 8px 0 10px; }
   .zoom-controls .btn { width: 44px; height: 44px; font-size: 23px; }
   .compass .compass-needle .n { top: 8px; }
   .compass .compass-needle .s { top: 22px; }
@@ -427,7 +436,6 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
 @media (max-height: 520px) {
   .layer-tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .tile { min-height: 58px; }
-  .world { top: calc(66px + var(--sa-t)); }
   .zoom-controls { flex-direction: row-reverse; }
   .zoom-controls .btn { width: 44px; height: 44px; font-size: 23px; }
   .compass .compass-needle .n { top: 8px; }
@@ -441,13 +449,23 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
 /* Phones and short screens: popovers become bottom sheets, full width, above the safe area. */
 @media (max-width: 700px), (max-height: 520px) {
   .hud-scrim { display: block; }
-  .layers-pop, .sound-pop {
+  .layers-pop, .sound-pop, .world-pop {
     left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: calc(var(--hud-h) * 0.85); overflow: auto; overscroll-behavior: contain;
     border-radius: 18px 18px 0 0; border-bottom: 0; padding: 12px calc(14px + var(--sa-r)) calc(14px + var(--sa-b)) calc(14px + var(--sa-l));
     animation: sheet 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
 }
-@media (pointer: coarse) { .search-key { display: none; } }
+/* Touch: bigger targets for sliders and small buttons. */
+@media (pointer: coarse) {
+  .search-key { display: none; }
+  .world-time input { height: 14px; }
+  .world-time input::-webkit-slider-thumb { width: 30px; height: 30px; }
+  .world-time input::-moz-range-thumb { width: 28px; height: 28px; }
+  .world-time .mini-btn { width: 44px; height: 44px; }
+  .world-seasons button { height: 44px; font-size: 20px; }
+  .sound-row { min-height: 40px; }
+  .preset { min-height: 40px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

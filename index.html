@@ -50,22 +50,20 @@
         <label class="lite-row"><input type="checkbox" id="lite-toggle" /><span>⚡ Lite mode</span><small>Fewer effects for slower devices</small></label>
       </div>
 
-      <aside class="world panel" id="world">
-        <div class="world-head">
-          <div class="panel-title">World</div>
-          <span class="world-clock" id="world-clock">🌅 05:00</span>
-        </div>
+      <button type="button" class="world-chip" id="world-chip" title="Time of day and season (T)"><span class="world-clock" id="world-clock">🌅 05:00</span><span class="world-season" id="world-season" aria-hidden="true">❄️</span><span class="caret" aria-hidden="true">▾</span></button>
+      <div class="world-pop panel popover" id="world-pop" role="dialog" aria-labelledby="world-title">
+        <div class="panel-title" id="world-title">🌗 Time &amp; season</div>
         <div class="world-time">
-          <button type="button" class="mini-btn" id="world-auto" title="Play the day/night cycle">▶</button>
+          <button type="button" class="mini-btn" id="world-auto" title="Play the day/night cycle" aria-label="Play the day/night cycle">▶</button>
           <input type="range" id="world-time" min="0" max="24" step="0.05" value="5" aria-label="Time of day" />
         </div>
         <div class="world-seasons" id="world-seasons">
-          <button type="button" data-season="summer" title="Summer: golden fields, Thar haze">☀️</button>
-          <button type="button" data-season="monsoon" title="Monsoon: rain and lush green">🌧️</button>
-          <button type="button" data-season="autumn" title="Autumn: harvest gold">🍂</button>
-          <button type="button" data-season="winter" title="Winter: Himalayan snowfall" class="on">❄️</button>
+          <button type="button" data-season="summer" title="Summer: golden fields, Thar haze" aria-label="Summer" aria-pressed="false">☀️</button>
+          <button type="button" data-season="monsoon" title="Monsoon: rain and lush green" aria-label="Monsoon" aria-pressed="false">🌧️</button>
+          <button type="button" data-season="autumn" title="Autumn: harvest gold" aria-label="Autumn" aria-pressed="false">🍂</button>
+          <button type="button" data-season="winter" title="Winter: Himalayan snowfall" aria-label="Winter" aria-pressed="true" class="on">❄️</button>
         </div>
-      </aside>
+      </div>
 
       <div class="zoom-controls">
         <button type="button" class="btn rail-btn" id="layers-btn" title="Map layers (L)" aria-label="Map layers">🗂️</button>

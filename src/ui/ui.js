@@ -23,42 +23,66 @@ const TIER = { national: ['National Capital', '👑'], capital: ['State Capital'
 function setupWorld(env) {
   const slider = $('world-time'),
     clock = $('world-clock'),
-    auto = $('world-auto');
+    auto = $('world-auto'),
+    chip = $('world-chip'),
+    seasonIcon = $('world-season');
+  const buttons = [...document.querySelectorAll('#world-seasons [data-season]')];
   const icon = (h) => (h < 5 || h >= 19.5 ? '🌙' : h < 7.5 ? '🌅' : h < 17 ? '☀️' : '🌇');
-  let shown = -1;
+  let shown = -1,
+    time = '05:00';
+  // The chip is a status line: time and season at a glance; its label says what it opens.
+  function labelChip() {
+    const season = buttons.find((b) => b.dataset.season === env.env.season)?.getAttribute('aria-label') ?? '';
+    chip.setAttribute('aria-label', `Time and season: ${time}${season ? `, ${season}` : ''}. Change them`);
+  }
   env.env.onHour = (h) => {
     const m = Math.floor(h * 60) % 1440;
     if (m === shown) return;
     shown = m;
-    clock.textContent = `${icon(h)} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    time = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    clock.textContent = `${icon(h)} ${time}`;
     if (document.activeElement !== slider) slider.value = h;
+    labelChip();
   };
+  function syncAuto() {
+    const on = !!env.env.auto;
+    auto.classList.toggle('on', on);
+    auto.textContent = on ? '⏸' : '▶';
+    auto.title = on ? 'Pause the day/night cycle' : 'Play the day/night cycle';
+    auto.setAttribute('aria-label', auto.title);
+  }
+  function syncSeason() {
+    for (const o of buttons) {
+      const on = o.dataset.season === env.env.season;
+      o.classList.toggle('on', on);
+      o.setAttribute('aria-pressed', String(on));
+      if (on) seasonIcon.textContent = o.textContent;
+    }
+    labelChip();
+  }
   slider.addEventListener('input', () => {
     env.setHour(+slider.value);
     env.setAuto(false);
-    auto.classList.remove('on');
-    auto.textContent = '▶';
+    syncAuto();
   });
   auto.addEventListener('click', () => {
-    const on = !env.env.auto;
-    env.setAuto(on);
-    auto.classList.toggle('on', on);
-    auto.textContent = on ? '⏸' : '▶';
+    env.setAuto(!env.env.auto);
+    syncAuto();
   });
-  const buttons = document.querySelectorAll('#world-seasons [data-season]');
   for (const b of buttons) {
     b.addEventListener('click', () => {
       env.setSeason(b.dataset.season);
-      for (const o of buttons) o.classList.toggle('on', o === b);
+      syncSeason();
     });
   }
   // Re-sync controls after the world state changes from outside (e.g. a shared link).
-  return () => {
-    for (const o of buttons) o.classList.toggle('on', o.dataset.season === env.env.season);
-    auto.classList.toggle('on', env.env.auto);
-    auto.textContent = env.env.auto ? '⏸' : '▶';
+  function sync() {
+    syncSeason();
+    syncAuto();
     slider.value = env.env.hour;
-  };
+  }
+  sync();
+  return sync;
 }
 
 export function setupUI(ctx) {
@@ -400,6 +424,11 @@ export function setupUI(ctx) {
   syncLayerControls();
   $('zoom-in').addEventListener('click', () => controls.zoomBy(2));
   const syncWorld = setupWorld(ctx.env);
+  popovers.register('world', $('world-pop'), [$('world-chip')]);
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+    if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) popovers.toggle('world');
+  });
   $('zoom-out').addEventListener('click', () => controls.zoomBy(0.5));
   $('reset').addEventListener('click', () => {
     onSelect(null);
