@@ -191,6 +191,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .passport-box { position: relative; padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 8px; width: min(560px, calc(var(--hud-w) - 24px)); max-height: calc(var(--hud-h) - 24px); text-shadow: var(--stroke); animation: pop 0.25s cubic-bezier(0.3, 1.6, 0.6, 1); }
 .passport-box .panel-title { font-size: 21px; padding-right: 36px; }
 .passport-hint { margin: 0; font: 13px 'Segoe UI', system-ui, sans-serif; color: #f3dca6; text-shadow: none; }
+.passport-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.passport-foot .passport-reset { margin-left: auto; }
+.passport-sync { flex: 1 1 280px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); }
+.passport-sync p { flex: 1 1 160px; margin: 0; font: 13px/1.35 'Segoe UI', system-ui, sans-serif; color: #f3dca6; text-shadow: none; }
+.sync-photo { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 2px solid #000; }
+.passport-sync .mini-btn { flex: none; width: auto; padding: 0 12px; font: 14px var(--font); color: #fff; text-shadow: var(--stroke); }
+.sync-google { flex: none; width: auto; height: auto; min-height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; font: 600 14px 'Segoe UI', system-ui, sans-serif; color: #1f1f1f; text-shadow: none; background: #fff; }
+.sync-google:disabled { opacity: 0.6; cursor: progress; }
+.passport-btn.sync-off::after { content: ''; position: absolute; bottom: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ffb020; border: 2px solid #4a2a00; pointer-events: none; }
 .passport-progress { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 16px; }
 .passport-bar { flex: 1; height: 14px; border-radius: 7px; background: rgba(0, 0, 0, 0.35); border: 2px solid #000; overflow: hidden; }
 .passport-bar i { display: block; height: 100%; width: 0; background: linear-gradient(#ffe26a, var(--gold-dark)); transition: width 0.4s; }
@@ -313,6 +322,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 /* ---------- loading / footer ---------- */
 #loading { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(#3ea0df, #155a8c); z-index: 10; transition: opacity 0.5s; }
 #loading.done { opacity: 0; pointer-events: none; }
+.loading-about { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(620px, calc(100% - 32px)); margin: 0; font: 14px/1.45 'Segoe UI', system-ui, sans-serif; color: #e8f4ff; text-align: center; }
+.loading-about a { color: #ffe08a; }
 .loading-box { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 26px; color: #fff; text-shadow: var(--stroke); }
 .spinner { width: 54px; height: 54px; border: 7px solid rgba(255, 255, 255, 0.3); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -352,6 +363,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
   .layers .panel-title, .layer-spots { grid-column: 1 / -1; }
   .layer-spots { margin-left: 0; }
   .world { top: calc(66px + var(--sa-t)); }
+  .passport-sync.signed-out p { display: none; }
   .zoom-controls { flex-direction: row-reverse; }
   .zoom-controls .btn { width: 44px; height: 44px; font-size: 23px; }
   .compass .compass-needle .n { top: 8px; }

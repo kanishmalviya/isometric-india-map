@@ -129,27 +129,39 @@ export function createPassport({ entries, storage } = {}) {
   // Only badges whose places all exist, so a data change can never make one impossible.
   const awards = ACHIEVEMENTS.filter((a) => a.need.every((id) => known.has(id)));
 
-  // Saved shape: { v: 1, stamps: [id], dates: { id: 'YYYY-MM-DD' } }. `dates` is optional so older saves load.
+  // Saved shape: { v: 1, stamps: [id], dates: { id: 'YYYY-MM-DD' }, resetAt?: ms }. `dates` and `resetAt` are
+  // optional so older saves load; `resetAt` lets a reset on one device win over stale copies on others.
+  function parse(saved) {
+    if (saved?.v !== 1 || !Array.isArray(saved.stamps)) return null;
+    const dates = saved.dates && typeof saved.dates === 'object' ? saved.dates : {};
+    return {
+      stamps: saved.stamps
+        .filter((s) => typeof s === 'string')
+        .map((s) => [s, typeof dates[s] === 'string' && DATE_RE.test(dates[s]) ? dates[s] : null]),
+      resetAt: Number.isFinite(saved.resetAt) && saved.resetAt > 0 ? saved.resetAt : 0,
+    };
+  }
   function load() {
     try {
-      const saved = JSON.parse(store()?.getItem(PASSPORT_KEY) ?? 'null');
-      if (saved?.v === 1 && Array.isArray(saved.stamps)) {
-        const dates = saved.dates && typeof saved.dates === 'object' ? saved.dates : {};
-        return saved.stamps
-          .filter((s) => typeof s === 'string')
-          .map((s) => [s, typeof dates[s] === 'string' && DATE_RE.test(dates[s]) ? dates[s] : null]);
-      }
-    } catch {}
-    return [];
+      return parse(JSON.parse(store()?.getItem(PASSPORT_KEY) ?? 'null'));
+    } catch {
+      return null;
+    }
   }
+  const loaded = load();
   // id -> stamp date (or null). Unknown IDs are kept (a future data update may bring the place back) but never counted.
-  const stamps = new Map(load());
+  const stamps = new Map(loaded?.stamps ?? []);
+  let resetAt = loaded?.resetAt ?? 0;
 
-  function save() {
+  function exportData() {
     const dates = {};
     for (const [id, date] of stamps) if (date) dates[id] = date;
+    return { v: 1, stamps: [...stamps.keys()], dates, ...(resetAt ? { resetAt } : {}) };
+  }
+
+  function save() {
     try {
-      store()?.setItem(PASSPORT_KEY, JSON.stringify({ v: 1, stamps: [...stamps.keys()], dates }));
+      store()?.setItem(PASSPORT_KEY, JSON.stringify(exportData()));
     } catch {}
   }
 
@@ -209,10 +221,34 @@ export function createPassport({ entries, storage } = {}) {
     return best;
   }
 
-  function reset() {
+  function reset(now = Date.now()) {
     stamps.clear();
+    resetAt = now;
     save();
   }
 
-  return { stamp, has, stampedOn, progress, nearestUnstamped, reset };
+  // Combine a passport saved elsewhere (e.g. another device) into this one: stamps are unioned, the earliest date wins,
+  // and whichever side was reset more recently drops the other side's older stamps.
+  function merge(data) {
+    const other = parse(data);
+    if (!other || other.resetAt < resetAt) return { changed: false, gained: 0 };
+    const before = count();
+    let changed = false;
+    if (other.resetAt > resetAt) {
+      stamps.clear();
+      resetAt = other.resetAt;
+      changed = true;
+    }
+    for (const [id, date] of other.stamps) {
+      const mine = stamps.get(id);
+      if (!stamps.has(id) || (date && (!mine || date < mine))) {
+        stamps.set(id, date ?? mine ?? null);
+        changed = true;
+      }
+    }
+    if (changed) save();
+    return { changed, gained: count() - before };
+  }
+
+  return { stamp, has, stampedOn, progress, nearestUnstamped, reset, merge, exportData };
 }

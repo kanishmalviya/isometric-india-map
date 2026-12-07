@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createSound } from './audio/sound.js';
 import { MapControls } from './camera/controls.js';
 import { CITY_MAX_ZOOM, createCityMode, fitView, shouldExit, spotsFor } from './citymode.js';
+import { createCloudSync } from './cloud.js';
 import { toLonLat, toWorld } from './geo.js';
 import { createPassport } from './passport.js';
 import { createPerf } from './perf.js';
@@ -161,6 +162,7 @@ async function main() {
   const sound = createSound();
   const perf = createPerf({ renderer, sun, env, life, props, onResize: () => resize() });
   const passport = createPassport({ entries });
+  const cloud = createCloudSync({ clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID, passport });
   const cityMode = createCityMode({ scene, terrain, labels });
   const ui = setupUI({
     controls,
@@ -176,6 +178,7 @@ async function main() {
     onShare: copyLink,
     onPostcard: postcard,
     passport,
+    cloud,
     onPassportChange: () => syncStampMarks(),
     cityMode,
     spotCount: (entry) => (entry?.kind === 'city' ? spotsFor(places.CITY_SPOTS, entry.data.name).length : 0),
@@ -235,6 +238,7 @@ async function main() {
     }
   }
   syncStampMarks();
+  cloud.start();
   for (const [text, lon, lat] of [
     ['Arabian Sea', 65.5, 15.5],
     ['Bay of Bengal', 88.5, 15],

@@ -9,6 +9,23 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+### Added
+
+- Optional passport sync: press Sign in with Google in the Explorer passport to
+  save your stamps to a hidden IndiaScape folder in your own Google Drive.
+  They then follow you to every device where you sign in. Stamps from all
+  devices are combined, and Reset passport clears them everywhere. For safety
+  the Google access is never saved, so after reloading the page an orange dot
+  on 🛂 shows that sync is paused until you press Sync now. Playing
+  without signing in works exactly as before. See `PRIVACY.md`.
+
+### Contributors
+
+- Passport sync appears only when the build has a Google OAuth client ID: set
+  the `GOOGLE_CLIENT_ID` repository variable for Pages, or
+  `VITE_GOOGLE_CLIENT_ID` in `.env.local` for local development. See the
+  README's Deploy section.
+
 ## v1.0.1 - 2026-12-05
 
 ### Added

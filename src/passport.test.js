@@ -94,6 +94,35 @@ describe('passport', () => {
     expect(stored(storage).stamps).toEqual([]);
   });
 
+  test('merge unions stamps, keeps the earliest date and saves', () => {
+    const { storage, entries, passport } = setup(
+      JSON.stringify({ v: 1, stamps: ['state:goa', 'city:pune'], dates: { 'state:goa': '2026-05-01' } }),
+    );
+    const result = passport.merge({
+      v: 1,
+      stamps: ['state:goa', 'city:pune', 'state:kerala', 'city:gone'],
+      dates: { 'state:goa': '2026-01-01', 'city:pune': '2026-02-02', 'state:kerala': '2026-03-03' },
+    });
+    expect(result).toEqual({ changed: true, gained: 1 });
+    expect(passport.stampedOn(entries[0])).toBe('2026-01-01');
+    expect(passport.stampedOn(entries[3])).toBe('2026-02-02');
+    expect(passport.has(entries[1])).toBe(true);
+    expect(stored(storage)).toEqual(passport.exportData());
+    expect(passport.merge(passport.exportData())).toEqual({ changed: false, gained: 0 });
+  });
+
+  test('merge lets the most recent reset win', () => {
+    const { entries, passport } = setup();
+    passport.stamp(entries[0]);
+    expect(passport.merge({ v: 1, stamps: ['city:pune'], resetAt: 500 })).toEqual({ changed: true, gained: 0 });
+    expect(passport.has(entries[0])).toBe(false);
+    expect(passport.has(entries[3])).toBe(true);
+    passport.reset(1000);
+    expect(passport.merge({ v: 1, stamps: ['state:kerala'], resetAt: 500 }).changed).toBe(false);
+    expect(passport.progress().count).toBe(0);
+    expect(passport.exportData()).toEqual({ v: 1, stamps: [], dates: {}, resetAt: 1000 });
+  });
+
   test('keeps working when storage throws', () => {
     const storage = {
       getItem: () => {

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy policy – IndiaScape</title>
+    <meta name="description" content="How IndiaScape, the interactive 3D map of India, handles your data, including optional Google sign-in and Google Drive passport sync." />
+    <style>
+      body { margin: 0; font: 16px/1.6 'Segoe UI', system-ui, sans-serif; color: #1d2b3a; background: #f3f7fb; }
+      main { max-width: 760px; margin: 0 auto; padding: 32px 20px 48px; }
+      h1 { margin-top: 0; font-size: 30px; }
+      h2 { margin-top: 32px; font-size: 21px; }
+      a { color: #155a8c; }
+      code { background: #e3ebf3; padding: 1px 5px; border-radius: 4px; }
+      table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+      th, td { text-align: left; vertical-align: top; padding: 8px; border: 1px solid #c9d6e3; }
+      th { background: #e3ebf3; }
+      .back { display: inline-block; margin-bottom: 20px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="./">← Back to IndiaScape</a>
+      <h1>IndiaScape privacy policy</h1>
+      <p><em>Last updated: 7 December 2026</em></p>
+
+      <p>
+        IndiaScape (<a href="https://kanishmalviya.github.io/isometric-india-map/">kanishmalviya.github.io/isometric-india-map</a>)
+        is a free, open-source, game-style 3D map of India that runs entirely in your web browser. You can explore states,
+        cities and landmarks and collect stamps in an explorer passport. This policy explains what data IndiaScape uses, why,
+        where it is stored and how you can delete it.
+      </p>
+
+      <h2>Summary</h2>
+      <ul>
+        <li>IndiaScape has no server of its own, no analytics, no advertising and no tracking cookies.</li>
+        <li>You can use every feature without an account.</li>
+        <li>If you choose to sign in with Google, your passport is saved in a hidden folder in <strong>your own</strong> Google Drive. The developer never receives or sees it.</li>
+        <li>IndiaScape does not sell, share or transfer your data to anyone.</li>
+      </ul>
+
+      <h2>Data stored in your browser</h2>
+      <p>
+        IndiaScape saves the following in your browser's local storage, on your device only. It is never sent to the developer.
+      </p>
+      <ul>
+        <li>Settings: sound volume, lite mode and mini-map size.</li>
+        <li>Your explorer passport: the places you have stamped and the dates you stamped them.</li>
+        <li>If you sign in with Google: your Google account name, email address and profile picture link, so the passport can show which account to reconnect. The access token Google issues is never saved; it is kept only in the open page's memory.</li>
+      </ul>
+      <p>Clearing this site's data in your browser removes all of it.</p>
+
+      <h2>Optional Sign in with Google</h2>
+      <p>
+        Sign in with Google is optional. It is offered inside the explorer passport and is used only to keep your passport
+        in sync across your devices. When you sign in, your browser talks to Google directly, using Google Identity Services.
+      </p>
+
+      <h3>Google permission requested</h3>
+      <table>
+        <tr><th>Permission (scope)</th><th>What it allows</th><th>Why IndiaScape needs it</th></tr>
+        <tr>
+          <td><code>https://www.googleapis.com/auth/drive.appdata</code><br />"See, create and delete its own configuration data in your Google Drive"</td>
+          <td>Create, read and update files in a hidden folder that only IndiaScape can use. It <strong>cannot</strong> see, open, change or delete any other file in your Google Drive.</td>
+          <td>To save your passport as one file, <code>passport.json</code>, and read it back on your other devices.</td>
+        </tr>
+      </table>
+
+      <h3>Google user data that IndiaScape accesses</h3>
+      <ul>
+        <li><strong>Your passport file</strong> (<code>passport.json</code>) in the hidden IndiaScape app folder of your Google Drive. It contains only the IDs of the places you have stamped (for example <code>city:jaipur</code>), the dates you stamped them and the time you last reset your passport.</li>
+        <li><strong>Your Google account name, email address and profile picture</strong>, read from Google Drive. These are shown in the passport ("Signed in as …") so you know which account is syncing, and the email is used to pre-select your account when you reconnect.</li>
+      </ul>
+
+      <h3>How this data is used</h3>
+      <ul>
+        <li>Only to save and restore your passport and to show which account is signed in.</li>
+        <li>It is processed entirely in your browser. It is never sent to the developer or to any server other than Google's.</li>
+        <li>It is not used for advertising, analytics, profiling or training machine-learning models, and no person reads it.</li>
+      </ul>
+
+      <h3>Sharing</h3>
+      <p>
+        IndiaScape does not share, sell or transfer Google user data to any third party. The only parties involved are you,
+        your browser and Google.
+      </p>
+
+      <h3>Storage, security and retention</h3>
+      <ul>
+        <li>Your passport file stays in your Google Drive until you delete it. Google stores and protects it under <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</li>
+        <li>All communication with Google uses HTTPS.</li>
+        <li>The access token Google issues is kept only in memory, is discarded when you close or reload the page, expires after about one hour and only works for IndiaScape's hidden app folder.</li>
+      </ul>
+
+      <h2>How to stop syncing and delete your data</h2>
+      <ul>
+        <li><strong>Sign out:</strong> open the passport (🛂) and press <em>Sign out</em>. This revokes the access token and removes your account details from that browser. Your stamps stay in that browser.</li>
+        <li><strong>Delete the synced file:</strong> in Google Drive, open <em>Settings → Manage apps</em>, find IndiaScape and choose <em>Delete hidden app data</em>.</li>
+        <li><strong>Remove IndiaScape's access:</strong> visit <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> and remove IndiaScape.</li>
+        <li><strong>Delete local data:</strong> clear this site's data in your browser settings, or press <em>Reset passport</em> twice in the passport.</li>
+      </ul>
+
+      <h2>Limited Use disclosure</h2>
+      <p>
+        IndiaScape's use and transfer of information received from Google APIs to any other app will adhere to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+        including the Limited Use requirements.
+      </p>
+
+      <h2>Children</h2>
+      <p>IndiaScape does not knowingly collect personal data from anyone, including children. Signing in is never required to play.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>
+        If this policy changes, the new version will be published on this page with a new "Last updated" date. The full
+        history is public in the <a href="https://github.com/kanishmalviya/isometric-india-map">project's source repository</a>.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions about privacy: email <a href="mailto:kanishkmalviya78@gmail.com">kanishkmalviya78@gmail.com</a> or open an issue at
+        <a href="https://github.com/kanishmalviya/isometric-india-map/issues">github.com/kanishmalviya/isometric-india-map/issues</a>.
+      </p>
+    </main>
+  </body>
+</html>

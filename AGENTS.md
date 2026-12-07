@@ -13,7 +13,9 @@
 | Data pipeline | mapshaper, `scripts/build-data.mjs` |
 
 There is no backend. `npm run build` produces a static `dist/` that any file
-server can host. GitHub Pages deploys it from `main`.
+server can host. GitHub Pages deploys it from `main`. Optional passport sync
+(`src/cloud.js`) talks to Google directly from the browser and is enabled only
+when `VITE_GOOGLE_CLIENT_ID` is set at build time.
 
 ## Commands
 
@@ -50,6 +52,7 @@ src/
   share.js              Share-link hash encode/parse/apply
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
+  cloud.js              Optional passport sync (Google sign-in, Drive app-data)
   perf.js               Lite mode and frame-rate watchdog
   style.css             All HUD styles and responsive layout
   audio/sound.js        Procedural Web Audio music, ambience and effects
@@ -101,7 +104,7 @@ every load. Audio is the exception: musical variation is meant to differ.
 - `camelCase` for functions and variables, `PascalCase` for classes,
   `UPPER_SNAKE` for module constants.
 - Prefix intentionally unused parameters with `_`.
-- `localStorage` keys use the `indiascape-` prefix (`indiascape-lite`, `indiascape-sound`, `indiascape-minimap`, `indiascape-passport`).
+- `localStorage` keys use the `indiascape-` prefix (`indiascape-lite`, `indiascape-sound`, `indiascape-minimap`, `indiascape-passport`, `indiascape-cloud`).
 
 ## Performance
 
