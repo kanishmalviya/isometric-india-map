@@ -22,7 +22,9 @@
             <kbd class="search-key" aria-hidden="true">/</kbd>
             <ul id="results" hidden></ul>
           </div>
-          <fieldset class="spot-chips" id="spot-chips" aria-label="Tourist spots on the map"></fieldset>
+          <div class="filter-row">
+            <button type="button" class="btn filter-btn" id="filter-btn" title="Places to show (F)" aria-label="Places to show"><span aria-hidden="true">🎚️</span><span class="top-badge" id="filter-count" aria-hidden="true" hidden>0</span></button>
+          </div>
         </div>
         <div class="top-actions">
           <button type="button" class="pass-btn passport-btn" id="passport-btn" title="Explorer passport (P)" aria-label="Explorer passport" aria-haspopup="dialog"><span class="pass-ring" id="pass-ring" aria-hidden="true"><span>🛂</span></span><span class="pass-text" aria-hidden="true"><b>Passport</b><small id="pass-sub">0 stamps</small></span><span class="top-badge" id="passport-count" aria-hidden="true">0</span></button>
@@ -53,6 +55,7 @@
           <dt><kbd>0</kbd> or <kbd>Home</kbd></dt><dd>All of India</dd>
           <dt><kbd>P</kbd></dt><dd>Explorer passport</dd>
           <dt><kbd>L</kbd></dt><dd>Map layers</dd>
+          <dt><kbd>F</kbd></dt><dd>Places to show</dd>
           <dt><kbd>T</kbd></dt><dd>Time and season</dd>
           <dt><kbd>M</kbd></dt><dd>Mute or unmute</dd>
           <dt><kbd>?</kbd></dt><dd>This list</dd>
@@ -67,6 +70,13 @@
         <label class="sound-row"><span>🎵 Music</span><input type="range" data-snd="music" min="0" max="1" step="0.01" /></label>
         <label class="sound-row"><span>🌊 Ambience</span><input type="range" data-snd="ambience" min="0" max="1" step="0.01" /></label>
         <label class="sound-row"><span>👆 Effects</span><input type="range" data-snd="sfx" min="0" max="1" step="0.01" /></label>
+      </div>
+
+      <div class="filter-pop panel popover" id="filter-pop" role="dialog" aria-labelledby="filter-title">
+        <div class="panel-title" id="filter-title">🎚️ Places to show</div>
+        <fieldset class="filter-list" id="filter-list" aria-label="Tourist spot types"></fieldset>
+        <p class="filter-note" id="filter-note" hidden>Landmarks are hidden in Map layers. <button type="button" class="mini-btn" id="filter-landmarks">Show landmarks</button></p>
+        <button type="button" class="mini-btn filter-all" id="filter-all">Show all</button>
       </div>
 
       <div class="layers-pop panel popover" id="layers-pop" role="dialog" aria-labelledby="layers-title">

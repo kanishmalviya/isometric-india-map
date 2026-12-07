@@ -31,8 +31,9 @@ Added, Changed, Removed, Fixed and Contributors.
 - A cleaner screen. The always-open Layers and World panels are gone: 🗂️ Map
   layers (or `L`) opens picture tiles with Everything / Explorer / Clean
   presets, and a small 🌙 05:00 chip (or `T`) opens time and seasons. Your
-  layer choices are now remembered. Tourist-spot filters are labelled chips
-  under search.
+  layer choices are now remembered. The Wonders, Sacred Trail, Wild India,
+  Beaches and Mountains filters moved to a 🎚️ Places to show button under
+  search (or `F`), with a badge counting hidden types.
 - The 🛂 Passport button is now the main button, with a progress ring, your
   stamp count and rank. Copy link, postcard, sound, Lite mode, keyboard
   shortcuts (`?`), GitHub and privacy live in a new ⋯ More menu.

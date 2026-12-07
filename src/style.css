@@ -29,7 +29,7 @@
 }
 
 /* Every HUD block scales together so spacing stays proportional from phones to TVs. */
-.topbar, .sound-pop, .more-pop, .keys-pop, .layers-pop, .world-chip, .world-pop, .zoom-controls, .quest-wrap, .bottom-nav, .minimap, .card, .passport-box { zoom: var(--ui); }
+.topbar, .filter-pop, .sound-pop, .more-pop, .keys-pop, .layers-pop, .world-chip, .world-pop, .zoom-controls, .quest-wrap, .bottom-nav, .minimap, .card, .passport-box { zoom: var(--ui); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -105,10 +105,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 /* Tiles and chips are labels around a real checkbox. The checkbox is stretched over the whole control with no
    paint of its own, so it stays clickable and focusable and its focus ring outlines the control. On/off state
    comes from the .off class set in ui.js, not :has(), so it works in every browser. */
-.tile, .spot-chip { position: relative; cursor: pointer; }
-.tile input, .spot-chip input { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+.tile, .switch-row { position: relative; cursor: pointer; }
+.tile input, .switch-row input { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
 .popover { z-index: 5; }
-.layer-presets, .layer-tiles, .spot-chips { margin: 0; padding: 0; border: 0; min-width: 0; }
+.layer-presets, .layer-tiles, .filter-list { margin: 0; padding: 0; border: 0; min-width: 0; }
 .layers-pop { position: absolute; right: calc(var(--edge) + var(--sa-r) + 50px + var(--gap)); bottom: var(--hud-bottom); width: 336px; max-width: calc(var(--hud-w) - 2 * var(--edge) - 60px); max-height: calc(var(--hud-h) - var(--hud-bottom) - var(--edge) - var(--sa-t)); overflow: auto; overscroll-behavior: contain; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; text-shadow: var(--stroke); animation: pop 0.2s cubic-bezier(0.3, 1.6, 0.6, 1); }
 .layer-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .preset { min-height: 34px; padding: 0 12px; border-radius: 17px; font: 14px var(--font); color: var(--ink); cursor: pointer; background: var(--parch); border: 2px solid var(--wood-dark); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
@@ -125,16 +125,29 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .lite-row input:checked::after { content: '✔'; color: #fff; font-size: 13px; text-shadow: 0 1px 0 #000; }
 .lite-row small { font: 12px 'Segoe UI', system-ui, sans-serif; color: #f3dca6; text-shadow: none; }
 
-/* Tourist-spot chips under the search box: one row that scrolls sideways when it does not fit. */
-.spot-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 5px; margin: -2px -2px 0; -webkit-overflow-scrolling: touch; transition: opacity 0.2s; }
-.spot-chips::-webkit-scrollbar { display: none; }
-.spot-chips.dim { opacity: 0.45; }
-/* Inside a city the national tourist-spot layers do not apply. */
-.city-mode .spot-chips { display: none; }
-.spot-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px 0 8px; border-radius: 16px; font: 14px var(--font); color: var(--ink); background: linear-gradient(#ffe26a, var(--gold-dark)); border: 2px solid var(--wood-dark); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); white-space: nowrap; }
-.spot-chip b { font-size: 16px; font-weight: 400; }
-.spot-chip.off { background: var(--parch); color: #7d6a4f; }
-.spot-chip.off b { filter: grayscale(1); opacity: 0.6; }
+/* "Places to show": its own round button on a row under search, opening a list of switches. */
+.filter-row { display: flex; pointer-events: none; }
+.filter-btn { pointer-events: auto; position: relative; width: 42px; height: 42px; border-radius: 50%; font-size: 19px; text-shadow: none; border-color: #000; background: rgba(20, 30, 45, 0.78); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45); }
+.filter-btn:active { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
+.filter-btn.filtered, .filter-btn.on { background: linear-gradient(#ffe26a, var(--gold-dark)); border-color: #4a2a00; }
+.filter-btn .top-badge { top: -6px; right: -6px; }
+.city-mode .filter-row { display: none; }
+.filter-pop { position: absolute; top: calc(var(--top, 110px) + 6px); left: calc(var(--edge) + var(--sa-l)); width: 270px; max-width: calc(var(--hud-w) - 2 * var(--edge)); max-height: calc(var(--hud-h) - var(--top, 110px) - var(--hud-bottom)); overflow: auto; overscroll-behavior: contain; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; text-shadow: var(--stroke); animation: pop 0.2s cubic-bezier(0.3, 1.6, 0.6, 1); }
+.filter-list { display: flex; flex-direction: column; gap: 2px; transition: opacity 0.2s; }
+.filter-list.dim { opacity: 0.45; }
+.switch-row { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 8px; border-radius: 9px; font: 15px var(--font); color: #fff; }
+.switch-row:hover { background: rgba(0, 0, 0, 0.2); }
+.switch-row b { font-size: 20px; font-weight: 400; text-shadow: none; }
+.switch-row .sw { margin-left: auto; flex: none; position: relative; width: 40px; height: 24px; border-radius: 12px; background: #3c9a22; border: 2px solid #000; transition: background 0.15s; }
+.switch-row .sw::after { content: ''; position: absolute; top: 2px; left: 18px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+.switch-row.off { color: #d9c39a; }
+.switch-row.off b { filter: grayscale(1); opacity: 0.6; }
+.switch-row.off .sw { background: #6d5a3e; }
+.switch-row.off .sw::after { left: 2px; }
+.filter-note { margin: 0; padding: 8px; border-radius: 9px; background: rgba(0, 0, 0, 0.25); font: 13px/1.4 'Segoe UI', system-ui, sans-serif; color: #f3dca6; text-shadow: none; }
+.filter-note .mini-btn, .filter-all { width: auto; height: 34px; padding: 0 12px; font: 14px var(--font); color: #fff; text-shadow: var(--stroke); }
+.filter-note .mini-btn { display: block; margin-top: 6px; }
+.filter-all { align-self: flex-end; }
 
 /* ---------- world (time & seasons) ---------- */
 /* Status chip under the top-right buttons; opens the time slider and seasons. */
@@ -488,7 +501,6 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
   .compass .compass-needle .s { top: 22px; }
   .search-col { width: auto; flex: 1; gap: 6px; }
   #search { min-width: 0; font-size: 15px; }
-  .spot-chip { min-height: 30px; font-size: 13px; padding: 0 10px 0 7px; }
   .top-actions { gap: 5px; }
   .top-btn { width: 40px; height: 40px; font-size: 18px; border-width: 2px; }
   /* Passport shrinks to a progress-ring avatar with its count badge. */
@@ -558,7 +570,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
   .attribution::-webkit-scrollbar { display: none; }
   .toast { bottom: calc(var(--hud-bottom) * var(--ui)); }
   .hud-scrim { display: block; }
-  .layers-pop, .sound-pop, .world-pop, .more-pop, .keys-pop {
+  .layers-pop, .sound-pop, .world-pop, .more-pop, .keys-pop, .filter-pop {
     left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: calc(var(--hud-h) * 0.85); overflow: auto; overscroll-behavior: contain;
     border-radius: 18px 18px 0 0; border-bottom: 0; padding: 12px calc(14px + var(--sa-r)) calc(14px + var(--sa-b)) calc(14px + var(--sa-l));
     animation: sheet 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -568,7 +580,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
 @media (pointer: coarse) {
   .search-key { display: none; }
   #search { padding-top: 11px; padding-bottom: 11px; }
-  .spot-chip { min-height: 40px; }
+  .filter-btn { width: 46px; height: 46px; }
   .card-close, .quest-close { width: 40px; height: 40px; }
   .card-banner { padding-right: 54px; }
   .pp-account { right: 56px; }
