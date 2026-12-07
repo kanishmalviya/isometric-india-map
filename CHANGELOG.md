@@ -9,6 +9,8 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+## v1.0.2 - 2026-12-07
+
 ### Added
 
 - Optional passport sync: press Sign in with Google in the Explorer passport to
