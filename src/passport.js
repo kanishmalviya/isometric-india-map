@@ -89,6 +89,27 @@ export const ACHIEVEMENTS = [
   },
 ];
 
+// Places ordered nearest-first from world point (x, z); places without a world position go last.
+export function nearestFirst(list, x, z) {
+  const dist = (e) => (e.world ? (e.world[0] - x) ** 2 + (e.world[1] - z) ** 2 : Infinity);
+  return list
+    .map((e) => [dist(e), e])
+    .sort((a, b) => a[0] - b[0])
+    .map((p) => p[1]);
+}
+
+// The locked achievement closest to completion (as from progress().achievements), or null when all are unlocked.
+export function nextAward(list) {
+  let best = null;
+  for (const a of list) {
+    if (a.got) continue;
+    const score = a.have / a.of;
+    if (!best || score > best.have / best.of || (score === best.have / best.of && a.of - a.have < best.of - best.have))
+      best = a;
+  }
+  return best;
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const localDate = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

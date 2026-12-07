@@ -9,6 +9,20 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+### Changed
+
+- A simpler Explorer passport. Each collection is now one row with a progress
+  meter; tap it to open. An open collection shows your stamps and only the six
+  unknown places closest to you, with "+ more to find" for the rest. The
+  Achievements row shows the goal you are closest to. With no stamps yet, a
+  glowing "Find your first stamp" button points the way.
+- Google sign-in, sync and Reset passport moved from the bottom of the passport
+  to a small chip in its header. Signed in, it shows your photo with a green
+  (synced), blue (syncing) or orange (paused) dot; tap it for Sync now, Sign
+  out and Reset. Signed out, it is a gold ☁️ Save button.
+- On phones the passport opens as a bottom sheet instead of covering the whole
+  screen, so the map stays in view.
+
 ## v1.0.2 - 2026-12-07
 
 ### Added

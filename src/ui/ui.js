@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SPOT_KINDS } from '../citymode.js';
 import { polygonsOf, toWorld } from '../geo.js';
-import { clueFor } from '../passport.js';
+import { clueFor, nearestFirst, nextAward } from '../passport.js';
 import { SPOT_CATEGORIES } from '../spots.js';
 
 const $ = (id) => document.getElementById(id);
@@ -478,70 +478,150 @@ export function setupUI(ctx) {
         ? ` · ${rank.toNext} more ${rank.toNext === 1 ? 'stamp' : 'stamps'} to ${rank.next.icon} ${rank.next.title}`
         : ' · the highest rank',
     );
-    $('passport-next').hidden = count === total;
+    const next = $('passport-next');
+    next.hidden = count === total;
+    next.textContent = count ? '🧭 Next stamp' : '🧭 Find your first stamp';
+    next.classList.toggle('first', !count);
     const frag = document.createDocumentFragment();
     if (achievements.length) frag.append(renderAchievements(achievements));
     for (const c of collections) {
-      const sec = document.createElement('section');
-      sec.className = 'passport-group';
+      const sec = makeGroup(c.id, `${c.icon} ${c.title}`, c.got, c.of);
       sec.classList.toggle('done', c.got === c.of);
-      const head = document.createElement('h3');
-      head.textContent = `${c.icon} ${c.title}`;
-      const tally = document.createElement('span');
-      tally.textContent = c.got === c.of ? `🏅 ${c.got}/${c.of}` : `${c.got}/${c.of}`;
-      head.append(tally);
       const chips = document.createElement('div');
       chips.className = 'passport-chips';
-      for (const { entry, stamped, date } of c.items) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'passport-chip';
-        if (stamped) {
-          chip.classList.add('stamped');
-          chip.style.setProperty('--tilt', `${stampTilt(entry)}deg`);
-          const icon = document.createElement('span');
-          icon.className = 'stamp-icon';
-          icon.textContent = entry.data.icon || c.icon;
-          const name = document.createElement('span');
-          name.className = 'stamp-name';
-          name.textContent = entry.data.name;
-          chip.append(icon, name);
-          const when = formatStampDate(date);
-          if (when) {
-            const small = document.createElement('small');
-            small.textContent = when;
-            chip.append(small);
-          }
-          chip.title = `Visit ${entry.data.name}`;
-          chip.addEventListener('click', () => {
-            closePassport(false);
-            onSelect(entry);
-            flyToEntry(entry);
-          });
-        } else {
-          chip.textContent = '?';
-          chip.title = 'Not stamped yet: show a clue';
-          chip.setAttribute('aria-label', `Unstamped ${c.title.toLowerCase()} place: show a clue`);
-          chip.setAttribute('aria-pressed', 'false');
-          chip.addEventListener('click', () => showClue(entry, chip));
-        }
-        chips.append(chip);
-      }
-      sec.dataset.c = c.id;
-      sec.append(head, chips);
+      fillChips(chips, c);
+      sec.append(chips);
       frag.append(sec);
     }
     hideClue();
     ppList.replaceChildren(frag);
   }
-  function renderAchievements(list) {
-    const sec = document.createElement('section');
-    sec.className = 'passport-group passport-awards';
-    const head = document.createElement('h3');
-    head.textContent = '🎖️ Achievements';
+  // One accordion row per collection; only one is open at a time so the passport stays short.
+  const MYSTERY_PREVIEW = 6;
+  let openGroup = null;
+  const showAllMysteries = new Set();
+  function makeGroup(id, title, got, of, sub = '') {
+    const sec = document.createElement('details');
+    sec.className = 'passport-group';
+    sec.dataset.c = id;
+    const sum = document.createElement('summary');
+    const name = document.createElement('span');
+    name.className = 'pp-title';
+    name.textContent = title;
+    if (sub) {
+      const small = document.createElement('small');
+      small.textContent = sub;
+      name.append(small);
+    }
+    const meter = document.createElement('span');
+    meter.className = 'pp-meter';
+    meter.setAttribute('aria-hidden', 'true');
+    const fill = document.createElement('i');
+    fill.style.width = `${of ? (100 * got) / of : 0}%`;
+    meter.append(fill);
     const tally = document.createElement('span');
-    tally.textContent = `${list.filter((a) => a.got).length}/${list.length}`;
-    head.append(tally);
+    tally.className = 'pp-count';
+    tally.textContent = got === of ? `🏅 ${got}/${of}` : `${got}/${of}`;
+    sum.append(name, meter, tally);
+    sec.append(sum);
+    // The initial open state also fires a toggle event; skip it so a re-render never scrolls.
+    let primed = openGroup === id;
+    sec.open = primed;
+    sec.addEventListener('toggle', () => {
+      if (primed) {
+        primed = false;
+        return;
+      }
+      hideClue();
+      if (!sec.open) {
+        if (openGroup === id) openGroup = null;
+        return;
+      }
+      openGroup = id;
+      for (const other of ppList.querySelectorAll('details[open]')) if (other !== sec) other.open = false;
+      sec.scrollIntoView({ block: 'nearest' });
+    });
+    return sec;
+  }
+  // Stamps first (newest first), then only a few unknown places, nearest to the camera, so a fresh
+  // passport is not a wall of question marks.
+  function fillChips(chips, c) {
+    const done = c.items.filter((i) => i.stamped).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+    const { x, z } = ctx.controls.target;
+    const todo = nearestFirst(
+      c.items.filter((i) => !i.stamped).map((i) => i.entry),
+      x,
+      z,
+    );
+    const shown = showAllMysteries.has(c.id) ? todo : todo.slice(0, MYSTERY_PREVIEW);
+    const out = [];
+    for (const { entry, date } of done) out.push(stampChip(entry, date, c.icon));
+    for (const entry of shown) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'passport-chip';
+      chip.textContent = '?';
+      chip.title = 'Not stamped yet: show a clue';
+      chip.setAttribute('aria-label', `Unstamped ${c.title.toLowerCase()} place: show a clue`);
+      chip.setAttribute('aria-pressed', 'false');
+      chip.addEventListener('click', () => showClue(entry, chip));
+      out.push(chip);
+    }
+    const rest = todo.length - shown.length;
+    if (rest > 0) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'passport-chip more';
+      more.textContent = `+${rest} more to find`;
+      more.addEventListener('click', () => {
+        showAllMysteries.add(c.id);
+        hideClue();
+        fillChips(chips, c);
+        chips.children[done.length + shown.length]?.focus();
+      });
+      out.push(more);
+    }
+    chips.replaceChildren(...out);
+  }
+  function stampChip(entry, date, fallbackIcon) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'passport-chip stamped';
+    chip.style.setProperty('--tilt', `${stampTilt(entry)}deg`);
+    const icon = document.createElement('span');
+    icon.className = 'stamp-icon';
+    icon.textContent = entry.data.icon || fallbackIcon;
+    const name = document.createElement('span');
+    name.className = 'stamp-name';
+    name.textContent = entry.data.name;
+    chip.append(icon, name);
+    const when = formatStampDate(date);
+    if (when) {
+      const small = document.createElement('small');
+      small.textContent = when;
+      chip.append(small);
+    }
+    chip.title = `Visit ${entry.data.name}`;
+    chip.addEventListener('click', () => {
+      closePassport(false);
+      onSelect(entry);
+      flyToEntry(entry);
+    });
+    return chip;
+  }
+  function renderAchievements(achievements) {
+    const goal = nextAward(achievements);
+    const got = achievements.filter((a) => a.got).length;
+    const sec = makeGroup(
+      'awards',
+      '🎖️ Achievements',
+      got,
+      achievements.length,
+      goal ? `Next: ${goal.icon} ${goal.title} (${goal.have}/${goal.of})` : 'All unlocked!',
+    );
+    sec.classList.add('passport-awards');
+    // Unlocked first, then the ones closest to done.
+    const list = [...achievements].sort((a, b) => b.got - a.got || b.have / b.of - a.have / a.of);
     const grid = document.createElement('ul');
     grid.className = 'award-list';
     for (const a of list) {
@@ -562,7 +642,7 @@ export function setupUI(ctx) {
       li.setAttribute('aria-label', `${a.title}: ${a.got ? 'unlocked' : `locked, ${a.have} of ${a.of}`}. ${a.desc}`);
       grid.append(li);
     }
-    sec.append(head, grid);
+    sec.append(grid);
     return sec;
   }
   // Small, stable tilt per place so the stamp page looks hand-stamped but never reshuffles.
@@ -616,6 +696,23 @@ export function setupUI(ctx) {
     syncIn = $('sync-signin'),
     syncNowBtn = $('sync-now'),
     syncOut = $('sync-signout');
+  const ppAccount = $('passport-account'),
+    ppAccountSum = ppAccount.querySelector('summary');
+  if (!cloud) {
+    // Without sync the chip only holds Reset, so it becomes a plain settings cog.
+    ppAccount.dataset.state = 'local';
+    $('pp-avatar').textContent = '⚙️';
+    $('passport-where').textContent = '';
+    ppAccountSum.title = 'Passport settings. Stamps are saved in this browser.';
+    ppAccountSum.setAttribute('aria-label', ppAccountSum.title);
+  }
+  // Light-dismiss: a tap anywhere else in the passport closes the menu.
+  ppModal.addEventListener('pointerdown', (e) => {
+    if (ppAccount.open && !ppAccount.contains(e.target)) ppAccount.open = false;
+  });
+  ppAccount.addEventListener('toggle', () => {
+    if (!ppAccount.open) disarmReset();
+  });
   const syncTime = (ms) => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   function renderSync() {
     const { state, message, lastSync, user, ready } = cloud.status();
@@ -630,9 +727,29 @@ export function setupUI(ctx) {
       error: `Signed in as ${who}.`,
     }[state];
     syncText.textContent = message ? `${text} ⚠️ ${message}` : text;
-    $('passport-where').textContent = signedIn
-      ? 'Stamps sync to your Google Drive.'
-      : 'Stamps are saved in this browser only.';
+    // Header chip: the player's avatar with a status dot, plus a word only when something needs attention.
+    const problem = !!message || state === 'error';
+    ppAccount.dataset.state = problem
+      ? 'warn'
+      : { off: 'off', connecting: 'busy', syncing: 'busy', synced: 'ok', paused: 'warn' }[state];
+    $('passport-where').textContent = problem
+      ? 'Sync problem'
+      : { off: 'Save', connecting: 'Connecting…', syncing: 'Syncing…', synced: '', paused: 'Paused' }[state];
+    const chipTitle = problem ? `Sync problem: ${message || 'open to retry'}` : text;
+    ppAccountSum.title = chipTitle;
+    ppAccountSum.setAttribute('aria-label', `Sync and passport settings. ${chipTitle}`);
+    const avatar = $('pp-avatar');
+    if (signedIn && user?.photo) {
+      if (avatar.firstElementChild?.src !== user.photo) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        img.src = user.photo;
+        avatar.replaceChildren(img);
+      }
+    } else {
+      avatar.textContent = signedIn ? (user?.name || user?.email || '☁️').trim().charAt(0).toUpperCase() : '☁️';
+    }
     syncIn.hidden = signedIn;
     syncIn.disabled = !ready;
     syncIn.title = text;
@@ -663,6 +780,7 @@ export function setupUI(ctx) {
 
   function openPassport() {
     cloud?.prepare();
+    showAllMysteries.clear();
     renderPassport();
     ppModal.hidden = false;
     ppList.scrollTop = 0;
@@ -672,6 +790,7 @@ export function setupUI(ctx) {
     if (ppModal.hidden) return;
     disarmReset();
     hideClue();
+    ppAccount.open = false;
     ppModal.hidden = true;
     if (refocus) ppBtn.focus();
   }
@@ -684,6 +803,10 @@ export function setupUI(ctx) {
       if (e.key === 'Escape') {
         // Close only the passport, not the card behind it (main.js deselects on Escape).
         if (!ppModal.hidden) e.stopImmediatePropagation();
+        if (ppAccount.open) {
+          ppAccount.open = false;
+          return ppAccountSum.focus();
+        }
         return closePassport();
       }
       if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;

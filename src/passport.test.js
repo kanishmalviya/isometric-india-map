@@ -1,6 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { ACHIEVEMENTS, COLLECTIONS, clueFor, createPassport, PASSPORT_KEY, rankFor, stampId } from './passport.js';
+import {
+  ACHIEVEMENTS,
+  COLLECTIONS,
+  clueFor,
+  createPassport,
+  nearestFirst,
+  nextAward,
+  PASSPORT_KEY,
+  rankFor,
+  stampId,
+} from './passport.js';
 import { CITIES, LANDMARKS } from './places.js';
 
 function fakeStorage(initial = {}) {
@@ -230,5 +240,20 @@ describe('passport', () => {
     passport.stamp(entries[3]);
     passport.stamp(entries[1]);
     expect(passport.nearestUnstamped(1, 1)).toBeNull();
+  });
+
+  test('orders places nearest first, with unplaced ones last', () => {
+    const at = (entry, x, z) => ({ ...entry, world: [x, z] });
+    const far = at(city('Agra'), 10, 0);
+    const near = at(city('Pune'), 1, 0);
+    const nowhere = state('Goa');
+    expect(nearestFirst([nowhere, far, near], 0, 0)).toEqual([near, far, nowhere]);
+  });
+
+  test('picks the locked achievement closest to completion', () => {
+    const a = (id, have, of, got = have === of) => ({ id, have, of, got });
+    expect(nextAward([a('x', 1, 4), a('y', 2, 3), a('z', 2, 2)]).id).toBe('y');
+    expect(nextAward([a('x', 1, 2), a('y', 2, 4)]).id).toBe('x');
+    expect(nextAward([a('z', 2, 2)])).toBeNull();
   });
 });
