@@ -489,7 +489,7 @@ export function setupUI(ctx) {
   });
 
   // Click and toggle sounds for the HUD (zoom and compass have their own).
-  const SILENT = new Set(['zoom-in', 'zoom-out', 'compass', 'postcard-btn', 'reset', 'card-fly']);
+  const SILENT = new Set(['zoom-in', 'zoom-out', 'compass', 'postcard-btn', 'more-postcard', 'reset', 'card-fly']);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button, #results li, a.btn');
     if (b && !SILENT.has(b.id)) sound.sfx('click');
@@ -527,8 +527,26 @@ export function setupUI(ctx) {
     sound.sfx('toast');
   }
 
+  // ---------- more menu & keyboard shortcuts ----------
+  popovers.register('more', $('more-pop'), [$('more-btn')]);
+  popovers.register('keys', $('keys-pop'));
+  $('more-sound').addEventListener('click', () => popovers.open('sound'));
+  $('more-keys').addEventListener('click', () => popovers.open('keys'));
+  $('more-postcard').addEventListener('click', () => {
+    popovers.close(false);
+    ctx.onPostcard?.();
+  });
+  for (const a of $('more-pop').querySelectorAll('a')) a.addEventListener('click', () => popovers.close(false));
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+    if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) popovers.toggle('keys');
+  });
+
   // ---------- share & postcard ----------
-  $('share-link').addEventListener('click', () => ctx.onShare?.());
+  $('share-link').addEventListener('click', () => {
+    popovers.close(false);
+    ctx.onShare?.();
+  });
   const modal = $('postcard'),
     img = $('postcard-img'),
     dl = $('pc-download'),
@@ -577,9 +595,13 @@ export function setupUI(ctx) {
     ppReset.classList.remove('armed');
   }
   function syncPassportBadge() {
-    const { count, total } = passport.progress();
+    const { count, total, rank } = passport.progress();
     ppCount.textContent = count;
-    ppBtn.setAttribute('aria-label', `Explorer passport: ${count} of ${total} places stamped`);
+    // At least a sliver of ring once anything is stamped, so the first stamp visibly counts.
+    const pct = total ? (100 * count) / total : 0;
+    $('pass-ring').style.setProperty('--p', `${count ? Math.max(3, pct) : 0}%`);
+    $('pass-sub').textContent = `${count} / ${total} · ${rank.title}`;
+    ppBtn.setAttribute('aria-label', `Explorer passport: ${count} of ${total} places stamped, rank ${rank.title}`);
   }
   function renderPassport() {
     const { count, total, rank, collections, achievements } = passport.progress();

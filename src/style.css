@@ -29,7 +29,7 @@
 }
 
 /* Every HUD block scales together so spacing stays proportional from phones to TVs. */
-.topbar, .sound-pop, .layers-pop, .world-chip, .world-pop, .zoom-controls, .minimap, .card, .passport-box { zoom: var(--ui); }
+.topbar, .sound-pop, .more-pop, .keys-pop, .layers-pop, .world-chip, .world-pop, .zoom-controls, .minimap, .card, .passport-box { zoom: var(--ui); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -189,10 +189,44 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .top-actions { margin-left: auto; display: flex; gap: 8px; }
 .top-btn { width: 46px; height: 46px; font-size: 21px; text-shadow: none; }
 .top-btn.muted { filter: grayscale(0.8) brightness(0.85); }
-.gh-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; background: linear-gradient(#4a5563, #1f2630); }
-.gh-btn svg { width: 55%; height: 55%; }
-.gh-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.sound-pop { position: absolute; top: calc(70px + var(--sa-t)); right: calc(124px + var(--sa-r)); width: 230px; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 8px; z-index: 5; text-shadow: var(--stroke); font-size: 15px; }
+/* Secondary buttons step back so the passport is the one call to action up here. */
+.top-btn.ghost { border-color: #000; background: rgba(20, 30, 45, 0.78); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45); }
+.top-btn.ghost:active { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
+.top-btn.ghost.on { background: rgba(20, 30, 45, 0.95); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Passport: the primary action. A progress ring (conic-gradient, solid fallback) around the stamp, plus count and rank. */
+.pass-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px 0 3px; border-radius: 23px; cursor: pointer;
+  font: 16px/1.05 var(--font); color: #fff; text-shadow: var(--stroke); text-align: left; white-space: nowrap;
+  border: 3px solid #4a0f08; background: linear-gradient(#ff7b62, #c0291a);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 -4px 0 rgba(0, 0, 0, 0.2), 0 4px 0 #4a0f08; transition: transform 0.08s;
+}
+.pass-btn:hover { filter: brightness(1.08); }
+.pass-btn:active { transform: translateY(3px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), 0 1px 0 #4a0f08; }
+.pass-ring { --p: 0%; flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background-color: #5e1309; background-image: conic-gradient(var(--gold) var(--p), rgba(0, 0, 0, 0.35) 0); }
+.pass-ring span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #8d1d12; font-size: 16px; text-shadow: none; }
+.pass-text { display: flex; flex-direction: column; gap: 2px; }
+.pass-text small { font: 600 11px 'Segoe UI', system-ui, sans-serif; text-shadow: 0 1px 0 #4a0f08; opacity: 0.95; }
+.pass-btn .top-badge { display: none; }
+
+/* More menu: rarely used actions in one place. */
+.more-pop { position: absolute; top: calc(var(--edge) + var(--sa-t) + 56px); right: calc(var(--edge) + var(--sa-r)); width: 260px; max-height: calc(var(--hud-h) - var(--edge) * 2 - 56px - var(--sa-t) - var(--hud-bottom)); overflow: auto; padding: 6px; display: flex; flex-direction: column; text-shadow: var(--stroke); animation: pop 0.2s cubic-bezier(0.3, 1.6, 0.6, 1); }
+.more-pop hr { width: 100%; margin: 4px 0; border: 0; border-top: 2px solid var(--wood-dark); }
+.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 9px; background: transparent; cursor: pointer; text-align: left; text-decoration: none; font: 15px var(--font); color: #fff; text-shadow: var(--stroke); }
+.menu-item:hover { background: rgba(0, 0, 0, 0.25); }
+.menu-item > span[aria-hidden], .menu-item > svg { flex: none; width: 22px; text-align: center; font-size: 17px; text-shadow: none; }
+.menu-item small { margin-left: auto; font: 12px 'Segoe UI', system-ui, sans-serif; color: #f3dca6; text-shadow: none; }
+.more-pop .lite-row { display: grid; grid-template-columns: 22px 1fr; padding-top: 4px; border-top: 0; }
+.more-pop .lite-row small { margin-left: 0; }
+.keys-pop { position: absolute; left: 0; right: 0; top: calc(var(--edge) + var(--sa-t) + 90px); width: 340px; max-width: calc(var(--hud-w) - 24px); max-height: calc(var(--hud-h) - 120px - var(--sa-t)); overflow: auto; margin: 0 auto; padding: 10px 14px 14px; text-shadow: var(--stroke); animation: pop 0.2s cubic-bezier(0.3, 1.6, 0.6, 1); }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 8px 0 0; font: 13px 'Segoe UI', system-ui, sans-serif; color: #f3dca6; text-shadow: none; align-items: center; }
+.keys dt { white-space: nowrap; }
+.keys dd { margin: 0; color: #fff; }
+.keys kbd { display: inline-block; min-width: 22px; margin-right: 3px; padding: 1px 6px; border-radius: 5px; text-align: center; font: 13px var(--font); color: var(--ink); background: var(--parch); border: 2px solid var(--wood-dark); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+@media (hover: none) and (pointer: coarse) { .keys-item { display: none; } }
+
+.sound-pop { position: absolute; top: calc(var(--edge) + var(--sa-t) + 56px); right: calc(var(--edge) + var(--sa-r)); width: 230px; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 8px; z-index: 5; text-shadow: var(--stroke); font-size: 15px; }
 /* Catches the tap that closes a bottom sheet on phones so it does not also select a place; desktop popovers
    close on any outside press and let it through to the map. */
 .hud-scrim { position: absolute; inset: 0; z-index: 4; display: none; background: rgba(5, 15, 30, 0.35); }
@@ -420,6 +454,12 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
   .chip { min-height: 30px; font-size: 13px; padding: 0 10px 0 7px; }
   .top-actions { gap: 5px; }
   .top-btn { width: 40px; height: 40px; font-size: 18px; border-width: 2px; }
+  /* Passport shrinks to a progress-ring avatar with its count badge. */
+  .pass-btn { width: 40px; height: 40px; padding: 0; justify-content: center; border-width: 2px; border-radius: 50%; }
+  .pass-text { display: none; }
+  .pass-btn .top-badge { display: block; }
+  .pass-ring { width: 32px; height: 32px; }
+  .pass-ring span { width: 25px; height: 25px; font-size: 14px; }
   .sound-pop { top: calc(70px + var(--sa-t)); right: calc(var(--edge) + var(--sa-r)); }
   .postcard-actions .btn { font-size: 16px; padding: 7px 12px; }
   /* Bottom sheet: sized to its content, never taller than 85% of the screen, map stays visible above. */
@@ -449,7 +489,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
 /* Phones and short screens: popovers become bottom sheets, full width, above the safe area. */
 @media (max-width: 700px), (max-height: 520px) {
   .hud-scrim { display: block; }
-  .layers-pop, .sound-pop, .world-pop {
+  .layers-pop, .sound-pop, .world-pop, .more-pop, .keys-pop {
     left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: calc(var(--hud-h) * 0.85); overflow: auto; overscroll-behavior: contain;
     border-radius: 18px 18px 0 0; border-bottom: 0; padding: 12px calc(14px + var(--sa-r)) calc(14px + var(--sa-b)) calc(14px + var(--sa-l));
     animation: sheet 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);

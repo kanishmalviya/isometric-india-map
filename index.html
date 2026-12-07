@@ -25,14 +25,40 @@
           <fieldset class="spot-chips" id="spot-chips" aria-label="Tourist spots on the map"></fieldset>
         </div>
         <div class="top-actions">
-          <a class="btn top-btn gh-btn" href="https://github.com/kanishmalviya/isometric-india-map" target="_blank" rel="noopener noreferrer" title="View source on GitHub"><span class="gh-label">View source on GitHub (opens in a new tab)</span><svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
-          <button type="button" class="btn top-btn passport-btn" id="passport-btn" title="Explorer passport (P)" aria-label="Explorer passport" aria-haspopup="dialog">🛂<span class="top-badge" id="passport-count">0</span></button>
-          <button type="button" class="btn top-btn" id="sound-btn" title="Sound" aria-label="Sound settings">🔊</button>
-          <button type="button" class="btn top-btn" id="share-link" title="Copy a link to this view" aria-label="Copy link">🔗</button>
-          <button type="button" class="btn top-btn" id="postcard-btn" title="Make a postcard" aria-label="Make a postcard">📸</button>
+          <button type="button" class="pass-btn passport-btn" id="passport-btn" title="Explorer passport (P)" aria-label="Explorer passport" aria-haspopup="dialog"><span class="pass-ring" id="pass-ring" aria-hidden="true"><span>🛂</span></span><span class="pass-text" aria-hidden="true"><b>Passport</b><small id="pass-sub">0 stamps</small></span><span class="top-badge" id="passport-count" aria-hidden="true">0</span></button>
+          <button type="button" class="btn top-btn ghost" id="sound-btn" title="Sound (M mutes)" aria-label="Sound settings">🔊</button>
+          <button type="button" class="btn top-btn ghost" id="more-btn" title="More" aria-label="More">⋯</button>
         </div>
       </header>
 
+      <div class="more-pop panel popover" id="more-pop" role="dialog" aria-label="More">
+        <button type="button" class="menu-item" id="share-link"><span aria-hidden="true">🔗</span>Copy link to this view</button>
+        <button type="button" class="menu-item" id="more-postcard"><span aria-hidden="true">📸</span>Make a postcard</button>
+        <hr />
+        <button type="button" class="menu-item" id="more-sound"><span aria-hidden="true">🔊</span>Sound settings</button>
+        <label class="menu-item lite-row"><input type="checkbox" id="lite-toggle" /><span>⚡ Lite mode</span><small>Fewer effects for slower devices</small></label>
+        <button type="button" class="menu-item keys-item" id="more-keys"><span aria-hidden="true">⌨️</span>Keyboard shortcuts<small>?</small></button>
+        <hr />
+        <a class="menu-item" href="https://github.com/kanishmalviya/isometric-india-map" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> Source on GitHub<span class="sr-only"> (opens in a new tab)</span></a>
+        <a class="menu-item" href="./privacy.html"><span aria-hidden="true">🔒</span>Privacy policy</a>
+      </div>
+      <div class="keys-pop panel popover" id="keys-pop" role="dialog" aria-labelledby="keys-title">
+        <div class="panel-title" id="keys-title">⌨️ Keyboard shortcuts</div>
+        <dl class="keys">
+          <dt><kbd>/</kbd></dt><dd>Search</dd>
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</dt><dd>Move the map</dd>
+          <dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Rotate</dd>
+          <dt><kbd>+</kbd><kbd>−</kbd></dt><dd>Zoom</dd>
+          <dt><kbd>N</kbd></dt><dd>Face north</dd>
+          <dt><kbd>0</kbd> or <kbd>Home</kbd></dt><dd>All of India</dd>
+          <dt><kbd>P</kbd></dt><dd>Explorer passport</dd>
+          <dt><kbd>L</kbd></dt><dd>Map layers</dd>
+          <dt><kbd>T</kbd></dt><dd>Time and season</dd>
+          <dt><kbd>M</kbd></dt><dd>Mute or unmute</dd>
+          <dt><kbd>?</kbd></dt><dd>This list</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Close</dd>
+        </dl>
+      </div>
       <div class="hud-scrim" id="hud-scrim" hidden></div>
       <div class="sound-pop panel" id="sound-pop" hidden>
         <div class="panel-title">Sound</div>
@@ -47,7 +73,6 @@
         <div class="panel-title" id="layers-title">🗂️ Map layers</div>
         <fieldset class="layer-presets" id="layer-presets" aria-label="Quick presets"></fieldset>
         <fieldset class="layer-tiles" id="layer-tiles" aria-label="Layers"></fieldset>
-        <label class="lite-row"><input type="checkbox" id="lite-toggle" /><span>⚡ Lite mode</span><small>Fewer effects for slower devices</small></label>
       </div>
 
       <button type="button" class="world-chip" id="world-chip" title="Time of day and season (T)"><span class="world-clock" id="world-clock">🌅 05:00</span><span class="world-season" id="world-season" aria-hidden="true">❄️</span><span class="caret" aria-hidden="true">▾</span></button>
@@ -67,6 +92,7 @@
 
       <div class="zoom-controls">
         <button type="button" class="btn rail-btn" id="layers-btn" title="Map layers (L)" aria-label="Map layers">🗂️</button>
+        <button type="button" class="btn rail-btn" id="postcard-btn" title="Make a postcard" aria-label="Make a postcard">📸</button>
         <button type="button" class="btn compass" id="compass" title="Face north (N)" aria-label="Compass: face north"><span class="compass-needle" id="compass-needle"><i class="n"></i><i class="s"></i></span><b>N</b></button>
         <button type="button" class="btn" id="zoom-in" title="Zoom in (+)">+</button>
         <button type="button" class="btn" id="zoom-out" title="Zoom out (−)">−</button>
