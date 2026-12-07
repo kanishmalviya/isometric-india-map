@@ -29,7 +29,7 @@
 }
 
 /* Every HUD block scales together so spacing stays proportional from phones to TVs. */
-.topbar, .sound-pop, .layers, .world, .zoom-controls, .minimap, .card, .passport-box { zoom: var(--ui); }
+.topbar, .sound-pop, .layers-pop, .world, .zoom-controls, .minimap, .card, .passport-box { zoom: var(--ui); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -86,9 +86,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
   text-shadow: var(--stroke), 0 4px 0 #000; background: linear-gradient(#c23b22, #8e1f12); border: 3px solid #4a0f08; border-radius: 14px;
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 rgba(0, 0, 0, 0.4);
 }
-.search { position: relative; display: flex; align-items: center; padding: 4px 8px; width: min(380px, 50vw); }
+.search-col { display: flex; flex-direction: column; gap: 8px; width: min(420px, 50vw); min-width: 0; pointer-events: none; }
+.search-col > * { pointer-events: auto; }
+.search { position: relative; display: flex; align-items: center; padding: 4px 8px; }
 .search-icon { margin: 0 6px 0 2px; }
-#search { flex: 1; border: 2px solid var(--wood-dark); border-radius: 9px; padding: 8px 10px; font: 16px var(--font); color: var(--ink); background: var(--parch); outline: none; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.2); }
+.search-key { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); padding: 0 6px; border: 1px solid #b49a6a; border-radius: 5px; font: 12px/18px var(--font); color: #8a6a4a; pointer-events: none; }
+.search:focus-within .search-key { display: none; }
+#results { z-index: 2; }
+#search { flex: 1; min-width: 0; border: 2px solid var(--wood-dark); border-radius: 9px; padding: 8px 32px 8px 10px; font: 16px var(--font); color: var(--ink); background: var(--parch); outline: none; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.2); }
 #search:focus { border-color: var(--gold); }
 #results { position: absolute; top: 100%; left: 0; right: 0; margin: 6px 0 0; padding: 4px; list-style: none; max-height: 50vh; overflow: auto; background: var(--parch); border: 3px solid var(--wood-dark); border-radius: 12px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
 #results li { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; color: var(--ink); cursor: pointer; font-size: 16px; }
@@ -96,21 +101,38 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 #results li.active, #results li:hover { background: #ffe08a; }
 
 /* ---------- layers ---------- */
-.layers { position: absolute; top: calc(80px + var(--sa-t)); left: calc(var(--edge) + var(--sa-l)); padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; text-shadow: var(--stroke); }
 .panel-title { color: var(--gold); font-size: 17px; margin-bottom: 2px; }
-.layers label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.layers input { appearance: none; width: 20px; height: 20px; border: 2px solid var(--wood-dark); border-radius: 6px; background: #d9c39a; display: grid; place-items: center; cursor: pointer; margin: 0; }
-.layers input:checked { background: linear-gradient(#8fe063, #3c9a22); }
-.layers input:checked::after { content: '✔'; color: #fff; font-size: 13px; text-shadow: 0 1px 0 #000; }
-/* Tourist-spot filters: a compact row of emoji chips under Landmarks. The checkbox stays focusable but invisible. */
-.layer-spots { display: flex; gap: 4px; margin: 0 0 2px 26px; padding: 0; border: 0; min-width: 0; transition: opacity .2s; }
-.layers .spot { position: relative; display: grid; place-items: center; width: 30px; height: 28px; border-radius: 8px; border: 2px solid var(--wood-dark); background: #d9c39a; font-size: 15px; text-shadow: none; filter: grayscale(1); opacity: .55; transition: opacity .15s, filter .15s, background .15s; }
-.layers .spot input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; }
-.layers .spot input:checked::after { content: none; }
-.layers .spot:has(input:checked) { background: linear-gradient(#8fe063, #3c9a22); filter: none; opacity: 1; }
-.layers .spot:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
-.layers .spot:hover { opacity: 1; }
-.layers label:has([data-layer="landmarks"]:not(:checked)) + .layer-spots { opacity: .4; }
+/* Tiles and chips are labels around a real checkbox. The checkbox is stretched over the whole control with no
+   paint of its own, so it stays clickable and focusable and its focus ring outlines the control. On/off state
+   comes from the .off class set in ui.js, not :has(), so it works in every browser. */
+.tile, .chip { position: relative; cursor: pointer; }
+.tile input, .chip input { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+.popover { z-index: 5; }
+.layer-presets, .layer-tiles, .spot-chips { margin: 0; padding: 0; border: 0; min-width: 0; }
+.layers-pop { position: absolute; right: calc(var(--edge) + var(--sa-r) + 50px + var(--gap)); bottom: var(--hud-bottom); width: 336px; max-width: calc(var(--hud-w) - 2 * var(--edge) - 60px); max-height: calc(var(--hud-h) - var(--hud-bottom) - var(--edge) - var(--sa-t)); overflow: auto; overscroll-behavior: contain; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; text-shadow: var(--stroke); animation: pop 0.2s cubic-bezier(0.3, 1.6, 0.6, 1); }
+.layer-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.preset { min-height: 34px; padding: 0 12px; border-radius: 17px; font: 14px var(--font); color: var(--ink); cursor: pointer; background: var(--parch); border: 2px solid var(--wood-dark); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.preset[aria-pressed="true"] { background: linear-gradient(#ffe26a, var(--gold-dark)); }
+.layer-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 66px; padding: 6px 2px; border-radius: 10px; text-align: center; font: 12px/1.1 var(--font); color: var(--ink); text-shadow: none; background: var(--parch); border: 2px solid var(--wood-dark); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); transition: background 0.15s, opacity 0.15s; }
+.tile b { font-size: 24px; font-weight: 400; line-height: 1; }
+.tile.off { background: #b9a47a; color: #5d4a30; }
+.tile.off b { filter: grayscale(1); opacity: 0.55; }
+.tile.off span { text-decoration: line-through; }
+.lite-row { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; padding-top: 8px; border-top: 2px solid var(--wood-dark); cursor: pointer; font-size: 15px; }
+.lite-row input { grid-row: span 2; appearance: none; -webkit-appearance: none; width: 22px; height: 22px; margin: 0; border: 2px solid var(--wood-dark); border-radius: 6px; background: #d9c39a; display: grid; place-items: center; cursor: pointer; }
+.lite-row input:checked { background: linear-gradient(#8fe063, #3c9a22); }
+.lite-row input:checked::after { content: '✔'; color: #fff; font-size: 13px; text-shadow: 0 1px 0 #000; }
+.lite-row small { font: 12px 'Segoe UI', system-ui, sans-serif; color: #f3dca6; text-shadow: none; }
+
+/* Tourist-spot chips under the search box: one row that scrolls sideways when it does not fit. */
+.spot-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 5px; margin: -2px -2px 0; -webkit-overflow-scrolling: touch; transition: opacity 0.2s; }
+.spot-chips::-webkit-scrollbar { display: none; }
+.spot-chips.dim { opacity: 0.45; }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px 0 8px; border-radius: 16px; font: 14px var(--font); color: var(--ink); background: linear-gradient(#ffe26a, var(--gold-dark)); border: 2px solid var(--wood-dark); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); white-space: nowrap; }
+.chip b { font-size: 16px; font-weight: 400; }
+.chip.off { background: var(--parch); color: #7d6a4f; }
+.chip.off b { filter: grayscale(1); opacity: 0.6; }
 
 /* ---------- world (time & seasons) ---------- */
 .world { position: absolute; top: calc(80px + var(--sa-t)); right: calc(var(--edge) + var(--sa-r)); width: 206px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; text-shadow: var(--stroke); }
@@ -378,16 +400,15 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
 /* Phones (portrait). */
 @media (max-width: 700px) {
   :root { --edge: 10px; --gap: 8px; }
-  .hud-scrim { display: block; }
   .logo { display: none; }
-  .layers { top: calc(70px + var(--sa-t)); font-size: 13px; }
   .world { top: calc(70px + var(--sa-t)); width: 160px; padding: 6px 8px 8px; gap: 6px; }
   .world-seasons button { height: 28px; font-size: 15px; }
   .zoom-controls .btn { width: 44px; height: 44px; font-size: 23px; }
   .compass .compass-needle .n { top: 8px; }
   .compass .compass-needle .s { top: 22px; }
-  .search { width: auto; flex: 1; min-width: 0; }
+  .search-col { width: auto; flex: 1; gap: 6px; }
   #search { min-width: 0; font-size: 15px; }
+  .chip { min-height: 30px; font-size: 13px; padding: 0 10px 0 7px; }
   .top-actions { gap: 5px; }
   .top-btn { width: 40px; height: 40px; font-size: 18px; border-width: 2px; }
   .sound-pop { top: calc(70px + var(--sa-t)); right: calc(var(--edge) + var(--sa-r)); }
@@ -404,9 +425,8 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
 
 /* Short screens (phones in landscape, small laptop windows): flatter panels, horizontal controls. */
 @media (max-height: 520px) {
-  .layers { display: grid; grid-template-columns: auto auto; column-gap: 10px; row-gap: 2px; font-size: 13px; top: calc(66px + var(--sa-t)); padding: 6px 10px 8px; }
-  .layers .panel-title, .layer-spots { grid-column: 1 / -1; }
-  .layer-spots { margin-left: 0; }
+  .layer-tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .tile { min-height: 58px; }
   .world { top: calc(66px + var(--sa-t)); }
   .zoom-controls { flex-direction: row-reverse; }
   .zoom-controls .btn { width: 44px; height: 44px; font-size: 23px; }
@@ -418,9 +438,23 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
   .city-spots-list { max-height: 120px; }
 }
 
+/* Phones and short screens: popovers become bottom sheets, full width, above the safe area. */
+@media (max-width: 700px), (max-height: 520px) {
+  .hud-scrim { display: block; }
+  .layers-pop, .sound-pop {
+    left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: calc(var(--hud-h) * 0.85); overflow: auto; overscroll-behavior: contain;
+    border-radius: 18px 18px 0 0; border-bottom: 0; padding: 12px calc(14px + var(--sa-r)) calc(14px + var(--sa-b)) calc(14px + var(--sa-l));
+    animation: sheet 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+@media (pointer: coarse) { .search-key { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
 /* Tablets: a touch more breathing room between the side panels and the top bar. */
 @media (min-width: 701px) and (max-width: 1100px) and (min-height: 521px) {
-  .search { width: auto; flex: 1; min-width: 0; max-width: 380px; }
+  .search-col { width: auto; flex: 1; max-width: 420px; }
 }
 
 /* Large screens / TVs: bigger expanded mini-map. */

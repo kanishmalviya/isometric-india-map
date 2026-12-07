@@ -1,7 +1,16 @@
 import * as THREE from 'three';
 import { SPOT_KINDS } from '../citymode.js';
 import { polygonsOf, toWorld } from '../geo.js';
-import { LAYER_IDS, LAYERS_KEY, parseLayerPrefs, serializeLayerPrefs } from '../layers.js';
+import {
+  LAYER_IDS,
+  LAYERS_KEY,
+  MAP_LAYERS,
+  PRESETS,
+  parseLayerPrefs,
+  presetOf,
+  SPOT_LAYERS,
+  serializeLayerPrefs,
+} from '../layers.js';
 import { clueFor, nearestFirst, nextAward } from '../passport.js';
 import { SPOT_CATEGORIES } from '../spots.js';
 import { createPopovers } from './popovers.js';
@@ -299,6 +308,46 @@ export function setupUI(ctx) {
   });
 
   // ---------- layers & buttons ----------
+  // Tiles in the Layers menu and chips under search are built from layers.js so the list lives in one place.
+  // Each is a label around a real checkbox, so keyboards, screen readers and TV remotes get native toggles.
+  function layerToggle(cls, { id, title, icon }) {
+    const label = document.createElement('label');
+    label.className = cls;
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.dataset.layer = id;
+    cb.checked = true;
+    const ic = document.createElement('b');
+    ic.setAttribute('aria-hidden', 'true');
+    ic.textContent = icon;
+    const name = document.createElement('span');
+    name.textContent = title;
+    label.append(cb, ic, name);
+    return label;
+  }
+  $('layer-tiles').append(...MAP_LAYERS.map((l) => layerToggle('tile', l)));
+  const spotChips = $('spot-chips');
+  spotChips.append(...SPOT_LAYERS.map((l) => layerToggle('chip', l)));
+  const presetBtns = PRESETS.map((p) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'preset';
+    b.textContent = `${p.icon} ${p.title}`;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      setLayers(p.layers);
+      toast(`${p.icon} ${p.title} map`);
+    });
+    b.dataset.preset = p.id;
+    return b;
+  });
+  $('layer-presets').append(...presetBtns);
+  popovers.register('layers', $('layers-pop'), [$('layers-btn')]);
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+    if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) popovers.toggle('layers');
+  });
+
   const layers = loadLayers();
   const layerBoxes = [...document.querySelectorAll('[data-layer]')];
   function loadLayers() {
@@ -313,9 +362,16 @@ export function setupUI(ctx) {
       localStorage.setItem(LAYERS_KEY, serializeLayerPrefs(layers));
     } catch {}
   }
+  // State is mirrored as classes (not :has()) so the look is right in every browser.
   function syncLayerControls() {
-    for (const cb of layerBoxes) cb.checked = layers[cb.dataset.layer] !== false;
-    ctx.onLayersChange?.(layers);
+    for (const cb of layerBoxes) {
+      cb.checked = layers[cb.dataset.layer] !== false;
+      cb.parentElement.classList.toggle('off', !cb.checked);
+    }
+    spotChips.classList.toggle('dim', layers.landmarks === false);
+    spotChips.title = layers.landmarks === false ? 'Landmarks are hidden: turn them on in Map layers' : '';
+    const preset = presetOf(layers);
+    for (const b of presetBtns) b.setAttribute('aria-pressed', String(b.dataset.preset === preset));
   }
   // Switch several layers at once (presets); only changed layers reach the scene.
   function setLayers(next) {

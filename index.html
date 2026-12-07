@@ -15,10 +15,14 @@
 
       <header class="topbar">
         <div class="logo"><span>IndiaScape</span></div>
-        <div class="search panel">
-          <span class="search-icon">🔍</span>
-          <input id="search" type="text" placeholder="Search states, cities, landmarks…" autocomplete="off" spellcheck="false" />
-          <ul id="results" hidden></ul>
+        <div class="search-col">
+          <div class="search panel">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input id="search" type="text" placeholder="Search states, cities, landmarks…" aria-label="Search states, cities and landmarks" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+            <kbd class="search-key" aria-hidden="true">/</kbd>
+            <ul id="results" hidden></ul>
+          </div>
+          <fieldset class="spot-chips" id="spot-chips" aria-label="Tourist spots on the map"></fieldset>
         </div>
         <div class="top-actions">
           <a class="btn top-btn gh-btn" href="https://github.com/kanishmalviya/isometric-india-map" target="_blank" rel="noopener noreferrer" title="View source on GitHub"><span class="gh-label">View source on GitHub (opens in a new tab)</span><svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
@@ -39,25 +43,12 @@
         <label class="sound-row"><span>👆 Effects</span><input type="range" data-snd="sfx" min="0" max="1" step="0.01" /></label>
       </div>
 
-      <aside class="layers panel" id="layers">
-        <div class="panel-title">Layers</div>
-        <label><input type="checkbox" data-layer="cities" checked /><span>🏘️ Cities</span></label>
-        <label><input type="checkbox" data-layer="landmarks" checked /><span>🛕 Landmarks</span></label>
-        <fieldset class="layer-spots" aria-label="Tourist spots">
-          <label class="spot" title="Wonders"><input type="checkbox" data-layer="wonders" aria-label="Wonders" checked /><span aria-hidden="true">🕌</span></label>
-          <label class="spot" title="Sacred Trail"><input type="checkbox" data-layer="sacred" aria-label="Sacred Trail" checked /><span aria-hidden="true">🛕</span></label>
-          <label class="spot" title="Wild India"><input type="checkbox" data-layer="wild" aria-label="Wild India" checked /><span aria-hidden="true">🐅</span></label>
-          <label class="spot" title="Beaches"><input type="checkbox" data-layer="beaches" aria-label="Beaches" checked /><span aria-hidden="true">🏖️</span></label>
-          <label class="spot" title="Mountains"><input type="checkbox" data-layer="mountains" aria-label="Mountains" checked /><span aria-hidden="true">🏔️</span></label>
-        </fieldset>
-        <label><input type="checkbox" data-layer="rivers" checked /><span>🌊 Rivers</span></label>
-        <label><input type="checkbox" data-layer="trees" checked /><span>🌳 Forests</span></label>
-        <label><input type="checkbox" data-layer="labels" checked /><span>🏷️ Labels</span></label>
-        <label><input type="checkbox" data-layer="life" checked /><span>🚂 Life</span></label>
-        <label><input type="checkbox" data-layer="weather" checked /><span>🌧️ Weather</span></label>
-        <label><input type="checkbox" data-layer="lights" checked /><span>💡 City lights</span></label>
-        <label class="lite-row" title="Fewer effects for slower devices"><input type="checkbox" id="lite-toggle" /><span>⚡ Lite mode</span></label>
-      </aside>
+      <div class="layers-pop panel popover" id="layers-pop" role="dialog" aria-labelledby="layers-title">
+        <div class="panel-title" id="layers-title">🗂️ Map layers</div>
+        <fieldset class="layer-presets" id="layer-presets" aria-label="Quick presets"></fieldset>
+        <fieldset class="layer-tiles" id="layer-tiles" aria-label="Layers"></fieldset>
+        <label class="lite-row"><input type="checkbox" id="lite-toggle" /><span>⚡ Lite mode</span><small>Fewer effects for slower devices</small></label>
+      </div>
 
       <aside class="world panel" id="world">
         <div class="world-head">
@@ -77,6 +68,7 @@
       </aside>
 
       <div class="zoom-controls">
+        <button type="button" class="btn rail-btn" id="layers-btn" title="Map layers (L)" aria-label="Map layers">🗂️</button>
         <button type="button" class="btn compass" id="compass" title="Face north (N)" aria-label="Compass: face north"><span class="compass-needle" id="compass-needle"><i class="n"></i><i class="s"></i></span><b>N</b></button>
         <button type="button" class="btn" id="zoom-in" title="Zoom in (+)">+</button>
         <button type="button" class="btn" id="zoom-out" title="Zoom out (−)">−</button>
