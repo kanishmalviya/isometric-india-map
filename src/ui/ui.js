@@ -95,12 +95,15 @@ export function setupUI(ctx) {
   const nav = $('bottom-nav');
   const topbar = document.querySelector('.topbar');
   const app = $('app');
+  const coarse = window.matchMedia('(pointer: coarse)');
   function layoutHUD() {
     const w = window.innerWidth,
       h = window.innerHeight;
     const vmin = Math.min(w, h);
-    // Fluid scale: ~0.8 on phones, ~1 on laptops, up to 1.8 on 4K TVs.
-    const ui = Math.min(1.8, Math.max(0.8, 0.55 + vmin * 0.0005));
+    // Fluid scale: ~0.8 on phones, ~1 on laptops, up to 1.8 on 4K TVs. Touch phones get a slightly higher floor
+    // so buttons stay comfortable to tap.
+    const floor = coarse.matches ? 0.9 : 0.8;
+    const ui = Math.min(1.8, Math.max(floor, 0.55 + vmin * 0.0005));
     const fh = foot ? foot.offsetHeight : 22;
     rootStyle.setProperty('--ui', ui.toFixed(3));
     rootStyle.setProperty('--hud-w', `${(w / ui).toFixed(1)}px`);
@@ -118,6 +121,7 @@ export function setupUI(ctx) {
   }
   layoutHUD();
   window.addEventListener('resize', layoutHUD);
+  coarse.addEventListener?.('change', layoutHUD);
   // Phones fire resize late (or not at all) after a rotation; re-measure once the new size has settled.
   window.addEventListener('orientationchange', () => setTimeout(layoutHUD, 250));
   const popovers = createPopovers({ scrim: $('hud-scrim') });
@@ -242,6 +246,8 @@ export function setupUI(ctx) {
     cardFly.textContent = spotN ? 'Explore city ➜' : 'Visit ➜';
     card.classList.toggle('card-city', inCity);
     card.hidden = false;
+    // The card element is reused: start each place at the top so its title and ✕ are in view.
+    card.scrollTop = 0;
     card.style.animation = 'none';
     void card.offsetWidth;
     card.style.animation = '';
