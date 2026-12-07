@@ -160,7 +160,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .gh-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; background: linear-gradient(#4a5563, #1f2630); }
 .gh-btn svg { width: 55%; height: 55%; }
 .gh-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.sound-pop { position: absolute; top: calc(70px + var(--sa-t)); right: calc(124px + var(--sa-r)); width: 230px; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 8px; z-index: 4; text-shadow: var(--stroke); font-size: 15px; }
+.sound-pop { position: absolute; top: calc(70px + var(--sa-t)); right: calc(124px + var(--sa-r)); width: 230px; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 8px; z-index: 5; text-shadow: var(--stroke); font-size: 15px; }
+/* Catches the tap that closes a bottom sheet on phones so it does not also select a place; desktop popovers
+   close on any outside press and let it through to the map. */
+.hud-scrim { position: absolute; inset: 0; z-index: 4; display: none; background: rgba(5, 15, 30, 0.35); }
 .sound-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .sound-row span { width: 92px; }
 .sound-row input[type='range'] { flex: 1; accent-color: var(--gold); min-width: 0; }
@@ -375,6 +378,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
 /* Phones (portrait). */
 @media (max-width: 700px) {
   :root { --edge: 10px; --gap: 8px; }
+  .hud-scrim { display: block; }
   .logo { display: none; }
   .layers { top: calc(70px + var(--sa-t)); font-size: 13px; }
   .world { top: calc(70px + var(--sa-t)); width: 160px; padding: 6px 8px 8px; gap: 6px; }

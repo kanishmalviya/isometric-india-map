@@ -4,6 +4,7 @@ import { polygonsOf, toWorld } from '../geo.js';
 import { LAYER_IDS, LAYERS_KEY, parseLayerPrefs, serializeLayerPrefs } from '../layers.js';
 import { clueFor, nearestFirst, nextAward } from '../passport.js';
 import { SPOT_CATEGORIES } from '../spots.js';
+import { createPopovers } from './popovers.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -73,6 +74,7 @@ export function setupUI(ctx) {
   }
   layoutHUD();
   window.addEventListener('resize', layoutHUD);
+  const popovers = createPopovers({ scrim: $('hud-scrim') });
   if (foot && 'ResizeObserver' in window) new ResizeObserver(layoutHUD).observe(foot);
 
   // ---------- info card ----------
@@ -387,18 +389,12 @@ export function setupUI(ctx) {
     pop.classList.toggle('off', !st.enabled);
   }
   syncSound();
-  sndBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    pop.hidden = !pop.hidden;
-  });
+  popovers.register('sound', pop, [sndBtn]);
   sndOn.addEventListener('change', () => {
     sound.set('enabled', sndOn.checked);
     syncSound();
   });
   for (const s of sliders) s.addEventListener('input', () => sound.set(s.dataset.snd, +s.value));
-  document.addEventListener('pointerdown', (e) => {
-    if (!pop.hidden && !pop.contains(e.target) && e.target !== sndBtn) pop.hidden = true;
-  });
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
     if (e.key === 'm' || e.key === 'M') {
@@ -462,6 +458,7 @@ export function setupUI(ctx) {
     dl.download = name;
     pcFile = new File([blob], name, { type: 'image/png' });
     shareBtn.hidden = !navigator.canShare?.({ files: [pcFile] });
+    popovers.close(false);
     modal.hidden = false;
   }
   function closePostcard() {
@@ -814,6 +811,7 @@ export function setupUI(ctx) {
 
   function openPassport() {
     cloud?.prepare();
+    popovers.close(false);
     showAllMysteries.clear();
     renderPassport();
     ppModal.hidden = false;
