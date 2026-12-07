@@ -9,6 +9,20 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+## v1.0.3 - 2026-12-07
+
+### Added
+
+- Map layers presets: 🗂️ Map layers (or `L`) opens picture tiles for each
+  layer plus one-tap Everything / Explorer / Clean looks. Your layer choices
+  are now remembered between visits.
+- A ⋯ More menu with Copy link, Make a postcard, Sound settings, Lite mode,
+  Keyboard shortcuts, Source on GitHub and Privacy. Press `?` for the list of
+  shortcuts; `L` opens Map layers, `T` time and season, `F` Places to show.
+- A bottom bar on phones and short landscape screens: Layers, World, a raised
+  🛂 button that stamps the open place (or flies you to the closest place you
+  have not stamped), Share through your phone's share sheet, and More.
+
 ### Changed
 
 - A simpler Explorer passport. Each collection is now one row with a progress
@@ -20,22 +34,16 @@ Added, Changed, Removed, Fixed and Contributors.
   to a small chip in its header. Signed in, it shows your photo with a green
   (synced), blue (syncing) or orange (paused) dot; tap it for Sync now, Sign
   out and Reset. Signed out, it is a gold ☁️ Save button.
-- On phones the passport opens as a bottom sheet instead of covering the whole
-  screen, so the map stays in view.
-- A cleaner screen. The always-open Layers and World panels are gone: 🗂️ Map
-  layers (or `L`) opens picture tiles with Everything / Explorer / Clean
-  presets, and a small 🌙 05:00 chip (or `T`) opens time and seasons. Your
-  layer choices are now remembered. The Wonders, Sacred Trail, Wild India,
-  Beaches and Mountains filters moved to a 🎚️ Places to show button under
-  search (or `F`), with a badge counting hidden types.
+- On phones the passport and every menu open as bottom sheets instead of
+  covering the whole screen, so the map stays in view.
+- A cleaner screen. The always-open Layers and World panels are gone; a small
+  🌙 05:00 chip shows the time and season and opens their controls. The
+  Wonders, Sacred Trail, Wild India, Beaches and Mountains filters moved to a
+  🎚️ Places to show button on the right, with a badge counting hidden types.
 - The 🛂 Passport button is now the main button, with a progress ring, your
-  stamp count and rank. Copy link, postcard, sound, Lite mode, keyboard
-  shortcuts (`?`), GitHub and privacy live in a new ⋯ More menu.
+  stamp count and rank. Sound and More step back to quieter buttons.
 - Compass, zoom and Show all of India form one group, with Map layers and
-  Postcard above them.
-- On phones and short landscape screens a bottom bar holds Layers, World, a
-  raised 🛂 Stamp / Next button, Share and More, and menus open as bottom
-  sheets. Touch screens get larger buttons.
+  Postcard above them. Touch screens get larger buttons.
 
 ### Fixed
 
