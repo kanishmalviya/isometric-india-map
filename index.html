@@ -109,6 +109,15 @@
         <button type="button" class="mm-size" id="mm-size" title="Expand mini-map" aria-label="Expand mini-map" aria-expanded="false">⤢</button>
       </div>
 
+      <div class="quest-wrap" id="quest-wrap" hidden>
+        <div class="quest panel" id="quest">
+          <span class="quest-icon" id="quest-icon" aria-hidden="true">🧭</span>
+          <p class="quest-text"><b id="quest-title"></b><span id="quest-next"></span></p>
+          <button type="button" class="quest-go" id="quest-go">🧭 Go</button>
+          <button type="button" class="quest-close" id="quest-close" title="Hide this goal" aria-label="Hide this goal">✕</button>
+        </div>
+      </div>
+
       <div id="toast" class="toast" hidden><span id="toast-msg"></span><button type="button" class="mini-btn" id="toast-action" hidden></button></div>
 
       <div id="postcard" class="postcard-modal" hidden>

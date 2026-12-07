@@ -1,3 +1,4 @@
+import { K } from './geo.js';
 import { slug } from './share.js';
 import { SPOT_CATEGORIES, spotCategory } from './spots.js';
 
@@ -97,6 +98,9 @@ export function nearestFirst(list, x, z) {
     .sort((a, b) => a[0] - b[0])
     .map((p) => p[1]);
 }
+
+// Straight-line distance in km between two world points ([x, z]); one world unit is a tenth of a degree of latitude.
+export const kmBetween = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * (111.32 / K);
 
 // The locked achievement closest to completion (as from progress().achievements), or null when all are unlocked.
 export function nextAward(list) {
@@ -242,6 +246,27 @@ export function createPassport({ entries, storage } = {}) {
     return best;
   }
 
+  // What to do next from world point (x, z): the locked achievement with the most progress (nearest wins a tie) and
+  // its closest unstamped place, else simply the closest unstamped place, else null when everything is stamped.
+  const byId = new Map(entries.map((e) => [stampId(e), e]));
+  function nextGoal(x, z) {
+    const dist = (e) => (e.world ? (e.world[0] - x) ** 2 + (e.world[1] - z) ** 2 : Infinity);
+    let best = null;
+    for (const a of awards) {
+      const todo = a.need.filter((id) => !stamps.has(id)).map((id) => byId.get(id));
+      if (!todo.length) continue;
+      const entry = nearestFirst(todo, x, z)[0];
+      const have = a.need.length - todo.length;
+      const score = have / a.need.length;
+      const d = dist(entry);
+      if (!best || score > best.score || (score === best.score && d < best.d))
+        best = { score, d, entry, award: { id: a.id, title: a.title, icon: a.icon, have, of: a.need.length } };
+    }
+    if (best) return { award: best.award, entry: best.entry };
+    const entry = nearestUnstamped(x, z);
+    return entry ? { award: null, entry } : null;
+  }
+
   function reset(now = Date.now()) {
     stamps.clear();
     resetAt = now;
@@ -271,5 +296,5 @@ export function createPassport({ entries, storage } = {}) {
     return { changed, gained: count() - before };
   }
 
-  return { stamp, has, stampedOn, progress, nearestUnstamped, reset, merge, exportData };
+  return { stamp, has, stampedOn, progress, nearestUnstamped, nextGoal, reset, merge, exportData };
 }

@@ -11,7 +11,7 @@ import {
   SPOT_LAYERS,
   serializeLayerPrefs,
 } from '../layers.js';
-import { clueFor, nearestFirst, nextAward } from '../passport.js';
+import { clueFor, kmBetween, nearestFirst, nextAward } from '../passport.js';
 import { SPOT_CATEGORIES } from '../spots.js';
 import { createPopovers } from './popovers.js';
 
@@ -108,6 +108,8 @@ export function setupUI(ctx) {
   layoutHUD();
   window.addEventListener('resize', layoutHUD);
   const popovers = createPopovers({ scrim: $('hud-scrim') });
+  // Filled in by the quest-bar section below; earlier sections (card, city mode) call it when they change.
+  const quest = { refresh: () => {} };
   if (foot && 'ResizeObserver' in window) new ResizeObserver(layoutHUD).observe(foot);
 
   // ---------- info card ----------
@@ -177,6 +179,7 @@ export function setupUI(ctx) {
   }
   function showCard(entry) {
     app.classList.toggle('card-open', !!entry);
+    quest.refresh();
     syncCardStamp(entry);
     if (!entry) {
       card.hidden = true;
@@ -241,6 +244,7 @@ export function setupUI(ctx) {
     document.body.classList.toggle('city-mode', !!city);
     cityBack.hidden = !city;
     $('city-back-name').textContent = city ? city.data.name : '';
+    quest.refresh();
   }
 
   function flyToEntry(entry) {
@@ -563,9 +567,11 @@ export function setupUI(ctx) {
     shareBtn.hidden = !navigator.canShare?.({ files: [pcFile] });
     popovers.close(false);
     modal.hidden = false;
+    quest.refresh();
   }
   function closePostcard() {
     modal.hidden = true;
+    quest.refresh();
   }
   $('pc-close').addEventListener('click', closePostcard);
   modal.addEventListener('click', (e) => e.target === modal && closePostcard());
@@ -924,6 +930,7 @@ export function setupUI(ctx) {
     ppModal.hidden = false;
     ppList.scrollTop = 0;
     ppClose.focus();
+    quest.refresh();
   }
   function closePassport(refocus = true) {
     if (ppModal.hidden) return;
@@ -932,6 +939,7 @@ export function setupUI(ctx) {
     ppAccount.open = false;
     ppModal.hidden = true;
     if (refocus) ppBtn.focus();
+    quest.refresh();
   }
   if (passport) {
     syncPassportBadge();
@@ -982,6 +990,7 @@ export function setupUI(ctx) {
   }
   function passportChanged(edited = true) {
     syncPassportBadge();
+    quest.refresh();
     drawStampDots();
     ctx.onPassportChange?.();
     if (edited) cloud?.changed();
@@ -1008,12 +1017,86 @@ export function setupUI(ctx) {
     sound.sfx('badge');
   }
 
+  // ---------- quest bar: one clear next goal ----------
+  const questWrap = $('quest-wrap');
+  const QUEST_KEY = 'indiascape-quest-hidden';
+  let questDismissed = false;
+  try {
+    questDismissed = sessionStorage.getItem(QUEST_KEY) === '1';
+  } catch {}
+  let questEntry = null,
+    questTimer = 0,
+    questShown = '';
+  const fmtKm = (km) =>
+    km < 20
+      ? 'right here'
+      : `${(km < 100 ? Math.round(km / 5) * 5 : Math.round(km / 10) * 10).toLocaleString('en-IN')} km`;
+  function refreshQuest() {
+    const blocked =
+      !passport ||
+      questDismissed ||
+      app.classList.contains('card-open') ||
+      !ppModal.hidden ||
+      !modal.hidden ||
+      document.body.classList.contains('city-mode');
+    const { x, z } = controls.target;
+    const goal = blocked ? null : passport.nextGoal(x, z);
+    questEntry = goal?.entry ?? null;
+    questWrap.hidden = !goal;
+    app.classList.toggle('quest-on', !!goal);
+    if (!goal) return;
+    const { award, entry } = goal;
+    const icon = award ? award.icon : '🛂';
+    const title = award ? `${award.title} · ${award.have} of ${award.of}` : 'Next stamp';
+    const next = `Next: ${entry.data.name} · ${fmtKm(kmBetween([x, z], entry.world))}`;
+    const key = `${icon}|${title}|${next}`;
+    if (key === questShown) return;
+    questShown = key;
+    $('quest-icon').textContent = icon;
+    $('quest-title').textContent = title;
+    $('quest-next').textContent = next;
+    $('quest-go').setAttribute('aria-label', `Go to ${entry.data.name}`);
+  }
+  quest.refresh = () => {
+    clearTimeout(questTimer);
+    questTimer = 0;
+    refreshQuest();
+  };
+  // The camera moves every frame while panning; distances only need refreshing twice a second.
+  controls.on('change', () => {
+    if (questWrap.hidden || questTimer) return;
+    questTimer = setTimeout(() => {
+      questTimer = 0;
+      refreshQuest();
+    }, 500);
+  });
+  $('quest-go').addEventListener('click', () => {
+    const entry = questEntry;
+    if (!entry) return;
+    onSelect(entry);
+    flyToEntry(entry);
+  });
+  function setQuestDismissed(on) {
+    questDismissed = on;
+    try {
+      if (on) sessionStorage.setItem(QUEST_KEY, '1');
+      else sessionStorage.removeItem(QUEST_KEY);
+    } catch {}
+    quest.refresh();
+  }
+  $('quest-close').addEventListener('click', () => {
+    setQuestDismissed(true);
+    toast('Goal hidden for this visit. 🛂 Passport still has 🧭 Next stamp.', 'Undo', () => setQuestDismissed(false));
+  });
+  quest.refresh();
+
   // ---------- minimap size (compact by default, remembered) ----------
   const mmBox = $('minimap-box');
   const mmSize = $('mm-size');
   const MM_KEY = 'indiascape-minimap';
   function setMinimapBig(big, save = true) {
     mmBox.classList.toggle('big', big);
+    app.classList.toggle('mm-big', big);
     mmSize.textContent = big ? '⤡' : '⤢';
     mmSize.title = big ? 'Shrink mini-map' : 'Expand mini-map';
     mmSize.setAttribute('aria-label', mmSize.title);

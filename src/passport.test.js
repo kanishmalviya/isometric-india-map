@@ -5,6 +5,7 @@ import {
   COLLECTIONS,
   clueFor,
   createPassport,
+  kmBetween,
   nearestFirst,
   nextAward,
   PASSPORT_KEY,
@@ -248,6 +249,34 @@ describe('passport', () => {
     const near = at(city('Pune'), 1, 0);
     const nowhere = state('Goa');
     expect(nearestFirst([nowhere, far, near], 0, 0)).toEqual([near, far, nowhere]);
+  });
+
+  test('next goal follows the achievement with most progress, then any nearby place, then nothing', () => {
+    const at = (entry, x, z) => ({ ...entry, world: [x, z] });
+    // Golden Triangle (New Delhi, Agra, Jaipur) is far away; Top to Tip (Leh, Kanyakumari) is close.
+    const entries = [
+      at(city('New Delhi', 'national'), 100, 0),
+      at(city('Agra'), 110, 0),
+      at(city('Jaipur'), 90, 0),
+      at(city('Leh'), 5, 0),
+      at(city('Kanyakumari'), 8, 0),
+      at(city('Pune'), 1, 0),
+    ];
+    const passport = createPassport({ entries, storage: fakeStorage() });
+    // No progress anywhere: the nearest achievement wins.
+    expect(passport.nextGoal(0, 0)).toMatchObject({ award: { id: 'tip', have: 0, of: 2 }, entry: entries[3] });
+    // More progress beats distance.
+    passport.stamp(entries[0]);
+    expect(passport.nextGoal(0, 0)).toMatchObject({ award: { id: 'golden', have: 1, of: 3 }, entry: entries[2] });
+    for (const e of entries.slice(1, 5)) passport.stamp(e);
+    expect(passport.nextGoal(0, 0)).toEqual({ award: null, entry: entries[5] });
+    passport.stamp(entries[5]);
+    expect(passport.nextGoal(0, 0)).toBeNull();
+  });
+
+  test('measures distances in km', () => {
+    // One degree of latitude is ten world units and about 111 km.
+    expect(kmBetween([0, 0], [0, 10])).toBeCloseTo(111.32, 1);
   });
 
   test('picks the locked achievement closest to completion', () => {
