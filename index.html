@@ -118,6 +118,15 @@
         </div>
       </div>
 
+      <!-- Phones and short screens only: the tools move into a bottom bar within thumb reach. -->
+      <nav class="bottom-nav" id="bottom-nav" aria-label="Map tools">
+        <button type="button" id="nav-layers"><b aria-hidden="true">🗂️</b><span>Layers</span></button>
+        <button type="button" id="nav-world"><b aria-hidden="true" id="nav-world-icon">❄️</b><span>World</span></button>
+        <button type="button" class="nav-hero" id="nav-stamp"><b aria-hidden="true">🛂</b><span id="nav-stamp-label">Next</span></button>
+        <button type="button" id="nav-share"><b aria-hidden="true">📤</b><span>Share</span></button>
+        <button type="button" id="nav-more"><b aria-hidden="true">⋯</b><span>More</span></button>
+      </nav>
+
       <div id="toast" class="toast" hidden><span id="toast-msg"></span><button type="button" class="mini-btn" id="toast-action" hidden></button></div>
 
       <div id="postcard" class="postcard-modal" hidden>

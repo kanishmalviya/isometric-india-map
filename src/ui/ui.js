@@ -25,7 +25,8 @@ function setupWorld(env) {
     clock = $('world-clock'),
     auto = $('world-auto'),
     chip = $('world-chip'),
-    seasonIcon = $('world-season');
+    seasonIcon = $('world-season'),
+    navIcon = $('nav-world-icon');
   const buttons = [...document.querySelectorAll('#world-seasons [data-season]')];
   const icon = (h) => (h < 5 || h >= 19.5 ? '🌙' : h < 7.5 ? '🌅' : h < 17 ? '☀️' : '🌇');
   let shown = -1,
@@ -56,7 +57,7 @@ function setupWorld(env) {
       const on = o.dataset.season === env.env.season;
       o.classList.toggle('on', on);
       o.setAttribute('aria-pressed', String(on));
-      if (on) seasonIcon.textContent = o.textContent;
+      if (on) seasonIcon.textContent = navIcon.textContent = o.textContent;
     }
     labelChip();
   }
@@ -91,6 +92,8 @@ export function setupUI(ctx) {
   // ---------- responsive HUD scale ----------
   const rootStyle = document.documentElement.style;
   const foot = document.querySelector('.attribution');
+  const nav = $('bottom-nav');
+  const topbar = document.querySelector('.topbar');
   const app = $('app');
   function layoutHUD() {
     const w = window.innerWidth,
@@ -104,13 +107,28 @@ export function setupUI(ctx) {
     rootStyle.setProperty('--hud-h', `${(h / ui).toFixed(1)}px`);
     rootStyle.setProperty('--foot', `${(fh / ui).toFixed(1)}px`);
     rootStyle.setProperty('--foot-px', `${fh}px`);
+    // The bottom bar only shows on phones and short screens (CSS decides); everything else sits above it.
+    const nh = nav && nav.getClientRects().length ? nav.getBoundingClientRect().height : 0;
+    rootStyle.setProperty('--nav', `${(nh / ui).toFixed(1)}px`);
+    rootStyle.setProperty('--nav-px', `${nh.toFixed(1)}px`);
+    app.classList.toggle('has-nav', nh > 0);
+    // Bottom edge of the top bar (search + chips), so cards and pills never slide under it.
+    const tb = topbar ? topbar.getBoundingClientRect().bottom : 70 * ui;
+    rootStyle.setProperty('--top', `${(tb / ui).toFixed(1)}px`);
   }
   layoutHUD();
   window.addEventListener('resize', layoutHUD);
+  // Phones fire resize late (or not at all) after a rotation; re-measure once the new size has settled.
+  window.addEventListener('orientationchange', () => setTimeout(layoutHUD, 250));
   const popovers = createPopovers({ scrim: $('hud-scrim') });
   // Filled in by the quest-bar section below; earlier sections (card, city mode) call it when they change.
   const quest = { refresh: () => {} };
-  if (foot && 'ResizeObserver' in window) new ResizeObserver(layoutHUD).observe(foot);
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(layoutHUD);
+    if (foot) ro.observe(foot);
+    if (nav) ro.observe(nav);
+    if (topbar) ro.observe(topbar);
+  }
 
   // ---------- info card ----------
   const card = $('card');
@@ -122,6 +140,7 @@ export function setupUI(ctx) {
     cardStamp.hidden = !stamped;
     cardStamp.classList.toggle('fresh', fresh);
     cardStampBtn.hidden = !entry || entry.kind === 'spot' || !ctx.passport || stamped;
+    quest.refresh();
   }
 
   // "Things to see" list with kind filters, shown on the city card inside City Explorer.
@@ -179,14 +198,12 @@ export function setupUI(ctx) {
   }
   function showCard(entry) {
     app.classList.toggle('card-open', !!entry);
-    quest.refresh();
+    cardTarget = entry ?? null;
     syncCardStamp(entry);
     if (!entry) {
       card.hidden = true;
-      cardTarget = null;
       return;
     }
-    cardTarget = entry;
     const d = entry.data;
     let kicker, icon, body;
     const inCity = !!ctx.cityMode && ctx.cityMode.city() === entry;
@@ -370,7 +387,7 @@ export function setupUI(ctx) {
     return b;
   });
   $('layer-presets').append(...presetBtns);
-  popovers.register('layers', $('layers-pop'), [$('layers-btn')]);
+  popovers.register('layers', $('layers-pop'), [$('layers-btn'), $('nav-layers')]);
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
     if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) popovers.toggle('layers');
@@ -428,7 +445,7 @@ export function setupUI(ctx) {
   syncLayerControls();
   $('zoom-in').addEventListener('click', () => controls.zoomBy(2));
   const syncWorld = setupWorld(ctx.env);
-  popovers.register('world', $('world-pop'), [$('world-chip')]);
+  popovers.register('world', $('world-pop'), [$('world-chip'), $('nav-world')]);
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
     if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) popovers.toggle('world');
@@ -532,7 +549,7 @@ export function setupUI(ctx) {
   }
 
   // ---------- more menu & keyboard shortcuts ----------
-  popovers.register('more', $('more-pop'), [$('more-btn')]);
+  popovers.register('more', $('more-pop'), [$('more-btn'), $('nav-more')]);
   popovers.register('keys', $('keys-pop'));
   $('more-sound').addEventListener('click', () => popovers.open('sound'));
   $('more-keys').addEventListener('click', () => popovers.open('keys'));
@@ -1031,7 +1048,42 @@ export function setupUI(ctx) {
     km < 20
       ? 'right here'
       : `${(km < 100 ? Math.round(km / 5) * 5 : Math.round(km / 10) * 10).toLocaleString('en-IN')} km`;
+  // Raised bottom-bar button (phones): stamps the open place, else flies to the next goal, else opens the passport.
+  const navStamp = $('nav-stamp'),
+    navStampLabel = $('nav-stamp-label');
+  let navMode = '';
+  navStamp.hidden = !passport;
+  function syncNavStamp() {
+    if (!passport) return;
+    const canStamp = !!cardTarget && !cardStampBtn.hidden;
+    const { count, total } = passport.progress();
+    const mode = canStamp ? 'stamp' : count < total ? 'next' : 'passport';
+    navStamp.classList.toggle('ready', canStamp);
+    navStamp.setAttribute(
+      'aria-label',
+      canStamp
+        ? `Stamp ${cardTarget.data.name}`
+        : mode === 'next'
+          ? 'Fly to your next stamp'
+          : 'Open your explorer passport',
+    );
+    if (mode === navMode) return;
+    navMode = mode;
+    navStampLabel.textContent = { stamp: 'Stamp', next: 'Next', passport: 'Passport' }[mode];
+  }
+  navStamp.addEventListener('click', () => {
+    if (navMode === 'stamp') return cardStampBtn.click();
+    if (navMode === 'passport') return openPassport();
+    const { x, z } = controls.target;
+    const goal = passport.nextGoal(x, z);
+    if (!goal) return openPassport();
+    onSelect(goal.entry);
+    flyToEntry(goal.entry);
+  });
+  $('nav-share').addEventListener('click', () => (ctx.onNativeShare ?? ctx.onShare)?.());
+
   function refreshQuest() {
+    syncNavStamp();
     const blocked =
       !passport ||
       questDismissed ||

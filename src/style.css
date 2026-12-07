@@ -29,7 +29,7 @@
 }
 
 /* Every HUD block scales together so spacing stays proportional from phones to TVs. */
-.topbar, .sound-pop, .more-pop, .keys-pop, .layers-pop, .world-chip, .world-pop, .zoom-controls, .quest-wrap, .minimap, .card, .passport-box { zoom: var(--ui); }
+.topbar, .sound-pop, .more-pop, .keys-pop, .layers-pop, .world-chip, .world-pop, .zoom-controls, .quest-wrap, .bottom-nav, .minimap, .card, .passport-box { zoom: var(--ui); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -129,6 +129,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .spot-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 5px; margin: -2px -2px 0; -webkit-overflow-scrolling: touch; transition: opacity 0.2s; }
 .spot-chips::-webkit-scrollbar { display: none; }
 .spot-chips.dim { opacity: 0.45; }
+/* Inside a city the national tourist-spot layers do not apply. */
+.city-mode .spot-chips { display: none; }
 .spot-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px 0 8px; border-radius: 16px; font: 14px var(--font); color: var(--ink); background: linear-gradient(#ffe26a, var(--gold-dark)); border: 2px solid var(--wood-dark); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); white-space: nowrap; }
 .spot-chip b { font-size: 16px; font-weight: 400; }
 .spot-chip.off { background: var(--parch); color: #7d6a4f; }
@@ -407,7 +409,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
   position: absolute; left: calc(var(--edge) + var(--sa-l)); bottom: var(--hud-bottom); padding: 0 0 14px;
   /* Leave room for the right-hand control column and the top panels. */
   width: min(340px, calc(var(--hud-w) - 2 * var(--edge) - 50px - 2 * var(--gap) - var(--sa-l) - var(--sa-r)));
-  max-height: calc(var(--hud-h) - var(--hud-bottom) - 90px - var(--sa-t)); overflow: auto; background: var(--parch); color: var(--ink);
+  max-height: calc(var(--hud-h) - var(--hud-bottom) - var(--top, 100px) - var(--gap)); overflow: auto; background: var(--parch); color: var(--ink);
   border: 4px solid var(--wood-dark); border-radius: 18px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 12px 30px rgba(0, 0, 0, 0.35); animation: pop 0.25s cubic-bezier(0.3, 1.6, 0.6, 1);
   font-family: 'Segoe UI', system-ui, sans-serif;
 }
@@ -442,7 +444,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .city-spots-list .nm { font-weight: 600; }
 .city-spots-list small { color: #7a4e22; font-size: 11px; }
 .city-back {
-  position: absolute; top: calc(var(--edge) + var(--sa-t) + 62px); left: 50%; transform: translateX(-50%); z-index: 3; zoom: var(--ui);
+  position: absolute; top: calc(var(--top, 70px) + var(--gap)); left: 50%; transform: translateX(-50%); z-index: 3; zoom: var(--ui);
   padding: 6px 16px; border-radius: 20px; font: 17px var(--font); color: #fff; text-shadow: var(--stroke); cursor: pointer; white-space: nowrap;
   border: 3px solid #1d1208; background: linear-gradient(#8a5a35, var(--wood)); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
 }
@@ -499,7 +501,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
   .passport-box .panel-title { font-size: 19px; }
   .passport-chip { padding: 5px 10px; }
   .card { width: min(340px, calc(var(--hud-w) - 2 * var(--edge) - 44px - 2 * var(--gap) - var(--sa-l) - var(--sa-r))); }
-  .city-back { top: calc(58px + var(--sa-t)); font-size: 15px; padding: 4px 12px; }
+  .city-back { font-size: 15px; padding: 4px 12px; }
   .city-spots-list { max-height: 150px; }
 }
 
@@ -519,13 +521,38 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
   .compass .compass-needle .n { top: 8px; }
   .compass .compass-needle .s { top: 22px; }
   .minimap.big #minimap { width: 126px; height: 140px; }
-  .card { max-height: calc(var(--hud-h) - var(--hud-bottom) - 66px - var(--sa-t)); }
-  .city-back { top: calc(var(--edge) + var(--sa-t) + 54px); font-size: 15px; padding: 4px 12px; }
+  .city-back { font-size: 15px; padding: 4px 12px; }
   .city-spots-list { max-height: 120px; }
 }
 
-/* Phones and short screens: popovers become bottom sheets, full width, above the safe area. */
+.bottom-nav { display: none; }
+
+/* Phones and short screens: a bottom bar holds the tools, popovers become bottom sheets, and everything that sits
+   at the bottom (minimap, card, controls, quest bar, toast) moves up by the bar's measured height (--nav). */
 @media (max-width: 700px), (max-height: 520px) {
+  /* 14px more clears the raised centre button. */
+  :root { --hud-bottom: calc(var(--foot) + var(--nav, 0px) + var(--gap) + 14px); }
+  .top-actions .ghost, .world-chip, .zoom-controls .rail { display: none; }
+  .bottom-nav {
+    position: absolute; left: 0; right: 0; bottom: var(--foot); z-index: 3; display: flex; align-items: stretch; justify-content: space-around;
+    padding: 0 calc(6px + var(--sa-r)) 0 calc(6px + var(--sa-l));
+    background: linear-gradient(#8a5a35, var(--wood)); border-top: 3px solid var(--wood-dark); box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.3);
+  }
+  .bottom-nav button {
+    flex: 1 1 0; min-width: 0; max-width: 120px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 4px 0; border: 0; border-radius: 12px; background: transparent; cursor: pointer; font: 12px/1 var(--font); color: #f3dca6; text-shadow: 0 1px 0 #000;
+  }
+  .bottom-nav button b { font-size: 22px; font-weight: 400; line-height: 1; text-shadow: none; }
+  .bottom-nav button.on, .bottom-nav button:active { color: #fff; background: rgba(0, 0, 0, 0.22); }
+  .bottom-nav button:focus-visible { outline-offset: -3px; }
+  .bottom-nav .nav-hero { justify-content: flex-end; padding-bottom: 6px; }
+  .nav-hero b { display: grid; place-items: center; width: 56px; height: 56px; margin-top: -24px; border-radius: 50%; font-size: 26px; border: 3px solid #4a0f08; background: linear-gradient(#ff7b62, #c0291a); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), 0 4px 0 #4a0f08; }
+  .bottom-nav .nav-hero span { color: #fff; text-shadow: var(--stroke); }
+  .nav-hero.ready b { background: linear-gradient(#ffe26a, var(--gold-dark)); border-color: #4a2a00; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.5), 0 4px 0 #4a2a00, 0 0 0 4px rgba(255, 207, 63, 0.35); animation: nudge 1.6s ease-in-out infinite; }
+  /* Credits stay on screen as one line you can scroll sideways. */
+  .attribution { white-space: nowrap; overflow-x: auto; scrollbar-width: none; text-align: left; }
+  .attribution::-webkit-scrollbar { display: none; }
+  .toast { bottom: calc(var(--hud-bottom) * var(--ui)); }
   .hud-scrim { display: block; }
   .layers-pop, .sound-pop, .world-pop, .more-pop, .keys-pop {
     left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: calc(var(--hud-h) * 0.85); overflow: auto; overscroll-behavior: contain;
