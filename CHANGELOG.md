@@ -9,12 +9,6 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
-### Added
-
-- A goal bar at the bottom suggests what to do next, such as "Golden
-  Triangle · 1 of 3 — Next: Agra, 750 km", with a 🧭 Go button. ✕ hides it for
-  the visit.
-
 ### Changed
 
 - A simpler Explorer passport. Each collection is now one row with a progress

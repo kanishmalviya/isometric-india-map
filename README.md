@@ -64,10 +64,9 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 | Zoom out (touch) | Two-finger tap; double-tap zooms in |
 | Mute / unmute | `M`; the 🔊 button (or More → Sound settings) opens the volume sliders |
 | Explorer passport | `P` or the 🛂 Passport button (top right) |
-| Next goal | The goal bar at the bottom shows the achievement you are closest to and its nearest place; 🧭 Go flies there, ✕ hides it for the visit. On phones the raised 🛂 button in the bottom bar does the same, or stamps the open place |
 | Time and season | The 🌙 05:00 chip (top right) or `T` opens the time slider and seasons |
 | More | ⋯ holds Copy link, Make a postcard, Sound settings, Lite mode, Keyboard shortcuts (`?`), Source on GitHub and Privacy |
-| Phones | A bottom bar holds Layers, World, the raised 🛂 Stamp / Next button, Share (your phone's share sheet) and More; menus open as bottom sheets |
+| Phones | A bottom bar holds Layers, World, the raised 🛂 button (Stamp the open place, or Next to fly to the closest unstamped one), Share (your phone's share sheet) and More; menus open as bottom sheets |
 | Explore a city | Explore city ➜ on any city's card; ‹ India, `Esc` or zooming out returns |
 | Toggle layers | 🗂️ Map layers button or `L`: tiles for cities, landmarks, rivers, forests, labels, life, weather and city lights, plus Everything / Explorer / Clean presets. The 🎚️ Places to show button under search (or `F`) has switches for Wonders, Sacred Trail, Wild India, Beaches and Mountains; a badge counts hidden types. Your choices are remembered |
 
@@ -78,7 +77,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 - States, capitals and major cities appear as game "bases" in 3D.
 - Procedural 3D landmarks, such as the Taj Mahal, India Gate and Gateway of India.
 - Labels change with zoom, from states to cities to landmarks, and avoid overlapping each other.
-- Info cards, search, a Places to show filter, a minimap, a Map layers menu and a goal bar that suggests your next stamp.
+- Info cards, search, a Places to show filter, a minimap and a Map layers menu.
 
 ### Living world
 

@@ -31,12 +31,10 @@ export const PRESETS = [
   { id: 'clean', title: 'Clean', icon: '🗺️', layers: only(['cities', 'rivers', 'labels', ...SPOTS]) },
 ];
 
-export const defaultLayers = () => all(true);
-
 // Saved shape: { v: 1, layers: { id: boolean } }. Anything else (missing, broken JSON, an older shape, unknown or
 // non-boolean entries) falls back to the default for that layer, so a bad save can never hide the map.
 export function parseLayerPrefs(raw) {
-  const state = defaultLayers();
+  const state = all(true);
   let saved = null;
   try {
     saved = JSON.parse(raw ?? 'null');

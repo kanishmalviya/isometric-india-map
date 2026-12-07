@@ -84,5 +84,5 @@ export function createPopovers({ scrim, onChange } = {}) {
     true,
   );
 
-  return { register, open, close, toggle, isOpen: (id) => (id ? current === id : !!current) };
+  return { register, open, close, toggle };
 }
