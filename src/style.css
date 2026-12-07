@@ -29,7 +29,7 @@
 }
 
 /* Every HUD block scales together so spacing stays proportional from phones to TVs. */
-.topbar, .filter-pop, .sound-pop, .more-pop, .keys-pop, .layers-pop, .world-chip, .world-pop, .zoom-controls, .quest-wrap, .bottom-nav, .minimap, .card, .passport-box { zoom: var(--ui); }
+.topbar, .filter-btn, .filter-pop, .sound-pop, .more-pop, .keys-pop, .layers-pop, .world-chip, .world-pop, .zoom-controls, .quest-wrap, .bottom-nav, .minimap, .card, .passport-box { zoom: var(--ui); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -125,14 +125,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .lite-row input:checked::after { content: '✔'; color: #fff; font-size: 13px; text-shadow: 0 1px 0 #000; }
 .lite-row small { font: 12px 'Segoe UI', system-ui, sans-serif; color: #f3dca6; text-shadow: none; }
 
-/* "Places to show": its own round button on a row under search, opening a list of switches. */
-.filter-row { display: flex; pointer-events: none; }
-.filter-btn { pointer-events: auto; position: relative; width: 42px; height: 42px; border-radius: 50%; font-size: 19px; text-shadow: none; border-color: #000; background: rgba(20, 30, 45, 0.78); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45); }
+/* "Places to show": its own round button on the right, under the time chip (under the passport on phones). */
+:root { --filter-top: calc(var(--edge) + var(--sa-t) + 102px); }
+.filter-btn { position: absolute; z-index: 3; top: var(--filter-top); right: calc(var(--edge) + var(--sa-r)); width: 42px; height: 42px; border-radius: 50%; font-size: 19px; text-shadow: none; border-color: #000; background: rgba(20, 30, 45, 0.78); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45); }
 .filter-btn:active { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
 .filter-btn.filtered, .filter-btn.on { background: linear-gradient(#ffe26a, var(--gold-dark)); border-color: #4a2a00; }
 .filter-btn .top-badge { top: -6px; right: -6px; }
-.city-mode .filter-row { display: none; }
-.filter-pop { position: absolute; top: calc(var(--top, 110px) + 6px); left: calc(var(--edge) + var(--sa-l)); width: 270px; max-width: calc(var(--hud-w) - 2 * var(--edge)); max-height: calc(var(--hud-h) - var(--top, 110px) - var(--hud-bottom)); overflow: auto; overscroll-behavior: contain; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; text-shadow: var(--stroke); animation: pop 0.2s cubic-bezier(0.3, 1.6, 0.6, 1); }
+.city-mode .filter-btn { display: none; }
+.filter-pop { position: absolute; top: calc(var(--filter-top) + 52px); right: calc(var(--edge) + var(--sa-r)); width: 270px; max-width: calc(var(--hud-w) - 2 * var(--edge)); max-height: calc(var(--hud-h) - var(--filter-top) - 52px - var(--hud-bottom)); overflow: auto; overscroll-behavior: contain; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; text-shadow: var(--stroke); animation: pop 0.2s cubic-bezier(0.3, 1.6, 0.6, 1); }
 .filter-list { display: flex; flex-direction: column; gap: 2px; transition: opacity 0.2s; }
 .filter-list.dim { opacity: 0.45; }
 .switch-row { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 8px; border-radius: 9px; font: 15px var(--font); color: #fff; }
@@ -549,6 +549,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
   /* 14px more clears the raised centre button. */
   :root { --hud-bottom: calc(var(--foot) + var(--nav, 0px) + var(--gap) + 14px); }
   .top-actions .ghost, .world-chip, .zoom-controls .rail { display: none; }
+  :root { --filter-top: calc(var(--edge) + var(--sa-t) + 56px); }
   .bottom-nav {
     position: absolute; left: 0; right: 0; bottom: var(--foot); z-index: 3; display: flex; align-items: stretch; justify-content: space-around;
     padding: 0 calc(6px + var(--sa-r)) 0 calc(6px + var(--sa-l));
