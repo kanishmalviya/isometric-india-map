@@ -91,12 +91,16 @@
       </div>
 
       <div class="zoom-controls">
-        <button type="button" class="btn rail-btn" id="layers-btn" title="Map layers (L)" aria-label="Map layers">🗂️</button>
-        <button type="button" class="btn rail-btn" id="postcard-btn" title="Make a postcard" aria-label="Make a postcard">📸</button>
+        <div class="btn-pill rail">
+          <button type="button" class="btn" id="layers-btn" title="Map layers (L)" aria-label="Map layers">🗂️</button>
+          <button type="button" class="btn" id="postcard-btn" title="Make a postcard" aria-label="Make a postcard">📸</button>
+        </div>
         <button type="button" class="btn compass" id="compass" title="Face north (N)" aria-label="Compass: face north"><span class="compass-needle" id="compass-needle"><i class="n"></i><i class="s"></i></span><b>N</b></button>
-        <button type="button" class="btn" id="zoom-in" title="Zoom in (+)">+</button>
-        <button type="button" class="btn" id="zoom-out" title="Zoom out (−)">−</button>
-        <button type="button" class="btn" id="reset" title="Show all of India, facing north">⌂</button>
+        <div class="btn-pill">
+          <button type="button" class="btn" id="zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+          <button type="button" class="btn" id="zoom-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+        </div>
+        <button type="button" class="btn" id="reset" title="Show all of India, facing north (0)" aria-label="Show all of India">⌂</button>
         <button type="button" class="btn mm-toggle" id="mm-toggle" title="Show mini-map" aria-label="Close the info card and show the mini-map">🗺️</button>
       </div>
 

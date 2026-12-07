@@ -172,7 +172,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .btn:hover { filter: brightness(1.1); }
 .btn:active { transform: translateY(3px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), 0 1px 0 #0c2238; }
 .btn-gold { border-color: #6b4206; background: linear-gradient(#ffe26a, var(--gold-dark)); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.5), inset 0 -4px 0 rgba(0, 0, 0, 0.2), 0 4px 0 #5a3505; }
-.zoom-controls { position: absolute; right: calc(var(--edge) + var(--sa-r)); bottom: var(--hud-bottom); display: flex; flex-direction: column; gap: var(--gap); }
+.zoom-controls { position: absolute; right: calc(var(--edge) + var(--sa-r)); bottom: var(--hud-bottom); display: flex; flex-direction: column; align-items: center; gap: var(--gap); }
+/* Joined buttons (Layers + Postcard, Zoom in + out): one rounded frame, thin dividers, one shadow. */
+.btn-pill { display: flex; flex-direction: column; border: 3px solid #13314f; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 0 #0c2238; }
+.btn-pill .btn { width: 44px; height: 46px; border: 0; border-radius: 0; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), inset 0 -4px 0 rgba(0, 0, 0, 0.25); }
+.btn-pill .btn + .btn { border-top: 2px solid #13314f; }
+.btn-pill .btn:active { transform: none; filter: brightness(0.9); box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.2); }
+.btn-pill .btn:focus-visible { outline-offset: -4px; }
+.zoom-controls .rail { margin-bottom: calc(var(--gap) * 1.5); }
+.rail .btn { font-size: 22px; text-shadow: none; }
 .mm-toggle { display: none; font-size: 22px; }
 .card-open .mm-toggle { display: block; }
 
@@ -447,6 +455,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
   .logo { display: none; }
   .world-chip { top: calc(var(--edge) + var(--sa-t) + 48px); min-height: 32px; font-size: 14px; padding: 0 8px 0 10px; }
   .zoom-controls .btn { width: 44px; height: 44px; font-size: 23px; }
+  .zoom-controls .btn-pill .btn { width: 38px; height: 42px; }
   .compass .compass-needle .n { top: 8px; }
   .compass .compass-needle .s { top: 22px; }
   .search-col { width: auto; flex: 1; gap: 6px; }
@@ -478,6 +487,10 @@ button:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible
   .tile { min-height: 58px; }
   .zoom-controls { flex-direction: row-reverse; }
   .zoom-controls .btn { width: 44px; height: 44px; font-size: 23px; }
+  .btn-pill { flex-direction: row; }
+  .zoom-controls .btn-pill .btn { width: 42px; height: 38px; }
+  .btn-pill .btn + .btn { border-top: 0; border-left: 2px solid #13314f; }
+  .zoom-controls .rail { margin: 0 0 0 calc(var(--gap) * 1.5); }
   .compass .compass-needle .n { top: 8px; }
   .compass .compass-needle .s { top: 22px; }
   .minimap.big #minimap { width: 126px; height: 140px; }
