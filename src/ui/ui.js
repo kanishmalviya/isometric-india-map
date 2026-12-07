@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SPOT_KINDS } from '../citymode.js';
 import { polygonsOf, toWorld } from '../geo.js';
+import { LAYER_IDS, LAYERS_KEY, parseLayerPrefs, serializeLayerPrefs } from '../layers.js';
 import { clueFor, nearestFirst, nextAward } from '../passport.js';
 import { SPOT_CATEGORIES } from '../spots.js';
 
@@ -296,16 +297,49 @@ export function setupUI(ctx) {
   });
 
   // ---------- layers & buttons ----------
-  const layers = {};
-  for (const cb of document.querySelectorAll('[data-layer]')) {
-    layers[cb.dataset.layer] = cb.checked;
+  const layers = loadLayers();
+  const layerBoxes = [...document.querySelectorAll('[data-layer]')];
+  function loadLayers() {
+    try {
+      return parseLayerPrefs(localStorage.getItem(LAYERS_KEY));
+    } catch {
+      return parseLayerPrefs(null);
+    }
+  }
+  function saveLayers() {
+    try {
+      localStorage.setItem(LAYERS_KEY, serializeLayerPrefs(layers));
+    } catch {}
+  }
+  function syncLayerControls() {
+    for (const cb of layerBoxes) cb.checked = layers[cb.dataset.layer] !== false;
+    ctx.onLayersChange?.(layers);
+  }
+  // Switch several layers at once (presets); only changed layers reach the scene.
+  function setLayers(next) {
+    for (const id of LAYER_IDS) {
+      const on = next[id] !== false;
+      if (layers[id] === on) continue;
+      layers[id] = on;
+      onLayer(id, on);
+    }
+    syncLayerControls();
+    saveLayers();
+  }
+  for (const cb of layerBoxes) {
     cb.addEventListener('change', () => {
-      layers[cb.dataset.layer] = cb.checked;
-      onLayer(cb.dataset.layer, cb.checked);
-      const spot = SPOT_CATEGORIES.find((c) => c.id === cb.dataset.layer);
+      const id = cb.dataset.layer;
+      layers[id] = cb.checked;
+      onLayer(id, cb.checked);
+      syncLayerControls();
+      saveLayers();
+      const spot = SPOT_CATEGORIES.find((c) => c.id === id);
       if (spot) toast(`${spot.icon} ${spot.title} ${cb.checked ? 'shown' : 'hidden'}`);
     });
   }
+  // Restore saved choices; the scene starts with everything on, so only hidden layers need applying.
+  for (const id of LAYER_IDS) if (!layers[id]) onLayer(id, false);
+  syncLayerControls();
   $('zoom-in').addEventListener('click', () => controls.zoomBy(2));
   const syncWorld = setupWorld(ctx.env);
   $('zoom-out').addEventListener('click', () => controls.zoomBy(0.5));
@@ -1067,6 +1101,7 @@ export function setupUI(ctx) {
     showCard,
     drawMinimap,
     layers,
+    setLayers,
     tooltip,
     flyToEntry,
     toast,
