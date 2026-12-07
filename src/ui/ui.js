@@ -355,7 +355,7 @@ export function setupUI(ctx) {
   }
   $('layer-tiles').append(...MAP_LAYERS.map((l) => layerToggle('tile', l)));
   const spotChips = $('spot-chips');
-  spotChips.append(...SPOT_LAYERS.map((l) => layerToggle('chip', l)));
+  spotChips.append(...SPOT_LAYERS.map((l) => layerToggle('spot-chip', l)));
   const presetBtns = PRESETS.map((p) => {
     const b = document.createElement('button');
     b.type = 'button';
