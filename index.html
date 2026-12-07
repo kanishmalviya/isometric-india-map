@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>IndiaScape – Interactive Game Map of India</title>
+    <meta name="description" content="IndiaScape is a free, game-style 3D map of India. Explore every state, city and landmark, and collect stamps in your explorer passport. No account needed; optional Google sign-in syncs your passport through your own Google Drive." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%B0%3C/text%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./src/style.css" />
   </head>
@@ -135,12 +136,16 @@
 
       <div id="tooltip" class="tooltip" hidden></div>
 
-      <div id="loading"><div class="loading-box"><div class="spinner"></div><div>Loading IndiaScape…</div></div></div>
+      <div id="loading">
+        <div class="loading-box"><div class="spinner"></div><div>Loading IndiaScape…</div></div>
+        <p class="loading-about">IndiaScape is a free, game-style 3D map of India you can explore in your browser: pan, zoom and rotate over every state and union territory, visit cities and landmarks, and collect stamps in your explorer passport. Playing needs no account. Optional Sign in with Google keeps your passport in sync across devices by saving it in your own Google Drive. <a href="./privacy.html">Privacy policy</a></p>
+      </div>
 
       <footer class="attribution">
         Boundaries: <a href="https://github.com/datameet/maps" target="_blank" rel="noopener">DataMeet India</a> (CC BY 4.0) ·
         Rivers &amp; neighbours: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (public domain) ·
-        Stylised map, not to scale for administrative use
+        Stylised map, not to scale for administrative use ·
+        <a href="./privacy.html" target="_blank" rel="noopener">Privacy</a>
       </footer>
     </div>
     <script type="module" src="./src/main.js"></script>
