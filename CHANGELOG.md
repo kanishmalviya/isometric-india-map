@@ -9,6 +9,12 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+### Added
+
+- A goal bar at the bottom suggests what to do next, such as "Golden
+  Triangle · 1 of 3 — Next: Agra, 750 km", with a 🧭 Go button. ✕ hides it for
+  the visit.
+
 ### Changed
 
 - A simpler Explorer passport. Each collection is now one row with a progress
@@ -22,6 +28,24 @@ Added, Changed, Removed, Fixed and Contributors.
   out and Reset. Signed out, it is a gold ☁️ Save button.
 - On phones the passport opens as a bottom sheet instead of covering the whole
   screen, so the map stays in view.
+- A cleaner screen. The always-open Layers and World panels are gone: 🗂️ Map
+  layers (or `L`) opens picture tiles with Everything / Explorer / Clean
+  presets, and a small 🌙 05:00 chip (or `T`) opens time and seasons. Your
+  layer choices are now remembered. Tourist-spot filters are labelled chips
+  under search.
+- The 🛂 Passport button is now the main button, with a progress ring, your
+  stamp count and rank. Copy link, postcard, sound, Lite mode, keyboard
+  shortcuts (`?`), GitHub and privacy live in a new ⋯ More menu.
+- Compass, zoom and Show all of India form one group, with Map layers and
+  Postcard above them.
+- On phones and short landscape screens a bottom bar holds Layers, World, a
+  raised 🛂 Stamp / Next button, Share and More, and menus open as bottom
+  sheets. Touch screens get larger buttons.
+
+### Fixed
+
+- A place card opened after scrolling another one now starts at the top, so
+  its title and close button are visible.
 
 ## v1.0.2 - 2026-12-07
 
