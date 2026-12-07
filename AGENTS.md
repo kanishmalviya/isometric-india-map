@@ -53,6 +53,7 @@ src/
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
   cloud.js              Optional passport sync (Google sign-in, Drive app-data)
+  layers.js             Map layer list, presets and saved layer choices
   perf.js               Lite mode and frame-rate watchdog
   style.css             All HUD styles and responsive layout
   audio/sound.js        Procedural Web Audio music, ambience and effects
@@ -104,7 +105,7 @@ every load. Audio is the exception: musical variation is meant to differ.
 - `camelCase` for functions and variables, `PascalCase` for classes,
   `UPPER_SNAKE` for module constants.
 - Prefix intentionally unused parameters with `_`.
-- `localStorage` keys use the `indiascape-` prefix (`indiascape-lite`, `indiascape-sound`, `indiascape-minimap`, `indiascape-passport`, `indiascape-cloud`).
+- `localStorage` keys use the `indiascape-` prefix (`indiascape-lite`, `indiascape-sound`, `indiascape-minimap`, `indiascape-passport`, `indiascape-cloud`, `indiascape-layers`).
 
 ## Performance
 

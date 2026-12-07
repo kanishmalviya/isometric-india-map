@@ -9,6 +9,39 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+### Changed
+
+- A simpler Explorer passport. Each collection is now one row with a progress
+  meter; tap it to open. An open collection shows your stamps and only the six
+  unknown places closest to you, with "+ more to find" for the rest. The
+  Achievements row shows the goal you are closest to. With no stamps yet, a
+  glowing "Find your first stamp" button points the way.
+- Google sign-in, sync and Reset passport moved from the bottom of the passport
+  to a small chip in its header. Signed in, it shows your photo with a green
+  (synced), blue (syncing) or orange (paused) dot; tap it for Sync now, Sign
+  out and Reset. Signed out, it is a gold ☁️ Save button.
+- On phones the passport opens as a bottom sheet instead of covering the whole
+  screen, so the map stays in view.
+- A cleaner screen. The always-open Layers and World panels are gone: 🗂️ Map
+  layers (or `L`) opens picture tiles with Everything / Explorer / Clean
+  presets, and a small 🌙 05:00 chip (or `T`) opens time and seasons. Your
+  layer choices are now remembered. The Wonders, Sacred Trail, Wild India,
+  Beaches and Mountains filters moved to a 🎚️ Places to show button under
+  search (or `F`), with a badge counting hidden types.
+- The 🛂 Passport button is now the main button, with a progress ring, your
+  stamp count and rank. Copy link, postcard, sound, Lite mode, keyboard
+  shortcuts (`?`), GitHub and privacy live in a new ⋯ More menu.
+- Compass, zoom and Show all of India form one group, with Map layers and
+  Postcard above them.
+- On phones and short landscape screens a bottom bar holds Layers, World, a
+  raised 🛂 Stamp / Next button, Share and More, and menus open as bottom
+  sheets. Touch screens get larger buttons.
+
+### Fixed
+
+- A place card opened after scrolling another one now starts at the top, so
+  its title and close button are visible.
+
 ## v1.0.2 - 2026-12-07
 
 ### Added

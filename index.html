@@ -15,20 +15,51 @@
 
       <header class="topbar">
         <div class="logo"><span>IndiaScape</span></div>
-        <div class="search panel">
-          <span class="search-icon">🔍</span>
-          <input id="search" type="text" placeholder="Search states, cities, landmarks…" autocomplete="off" spellcheck="false" />
-          <ul id="results" hidden></ul>
+        <div class="search-col">
+          <div class="search panel">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input id="search" type="text" placeholder="Search states, cities, landmarks…" aria-label="Search states, cities and landmarks" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+            <kbd class="search-key" aria-hidden="true">/</kbd>
+            <ul id="results" hidden></ul>
+          </div>
         </div>
         <div class="top-actions">
-          <a class="btn top-btn gh-btn" href="https://github.com/kanishmalviya/isometric-india-map" target="_blank" rel="noopener noreferrer" title="View source on GitHub"><span class="gh-label">View source on GitHub (opens in a new tab)</span><svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
-          <button type="button" class="btn top-btn passport-btn" id="passport-btn" title="Explorer passport (P)" aria-label="Explorer passport" aria-haspopup="dialog">🛂<span class="top-badge" id="passport-count">0</span></button>
-          <button type="button" class="btn top-btn" id="sound-btn" title="Sound" aria-label="Sound settings">🔊</button>
-          <button type="button" class="btn top-btn" id="share-link" title="Copy a link to this view" aria-label="Copy link">🔗</button>
-          <button type="button" class="btn top-btn" id="postcard-btn" title="Make a postcard" aria-label="Make a postcard">📸</button>
+          <button type="button" class="pass-btn passport-btn" id="passport-btn" title="Explorer passport (P)" aria-label="Explorer passport" aria-haspopup="dialog"><span class="pass-ring" id="pass-ring" aria-hidden="true"><span>🛂</span></span><span class="pass-text" aria-hidden="true"><b>Passport</b><small id="pass-sub">0 stamps</small></span><span class="top-badge" id="passport-count" aria-hidden="true">0</span></button>
+          <button type="button" class="btn top-btn ghost" id="sound-btn" title="Sound (M mutes)" aria-label="Sound settings">🔊</button>
+          <button type="button" class="btn top-btn ghost" id="more-btn" title="More" aria-label="More">⋯</button>
         </div>
       </header>
 
+      <div class="more-pop panel popover" id="more-pop" role="dialog" aria-label="More">
+        <button type="button" class="menu-item" id="share-link"><span aria-hidden="true">🔗</span>Copy link to this view</button>
+        <button type="button" class="menu-item" id="more-postcard"><span aria-hidden="true">📸</span>Make a postcard</button>
+        <hr />
+        <button type="button" class="menu-item" id="more-sound"><span aria-hidden="true">🔊</span>Sound settings</button>
+        <label class="menu-item lite-row"><input type="checkbox" id="lite-toggle" /><span>⚡ Lite mode</span><small>Fewer effects for slower devices</small></label>
+        <button type="button" class="menu-item keys-item" id="more-keys"><span aria-hidden="true">⌨️</span>Keyboard shortcuts<small>?</small></button>
+        <hr />
+        <a class="menu-item" href="https://github.com/kanishmalviya/isometric-india-map" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> Source on GitHub<span class="sr-only"> (opens in a new tab)</span></a>
+        <a class="menu-item" href="./privacy.html"><span aria-hidden="true">🔒</span>Privacy policy</a>
+      </div>
+      <div class="keys-pop panel popover" id="keys-pop" role="dialog" aria-labelledby="keys-title">
+        <div class="panel-title" id="keys-title">⌨️ Keyboard shortcuts</div>
+        <dl class="keys">
+          <dt><kbd>/</kbd></dt><dd>Search</dd>
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</dt><dd>Move the map</dd>
+          <dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Rotate</dd>
+          <dt><kbd>+</kbd><kbd>−</kbd></dt><dd>Zoom</dd>
+          <dt><kbd>N</kbd></dt><dd>Face north</dd>
+          <dt><kbd>0</kbd> or <kbd>Home</kbd></dt><dd>All of India</dd>
+          <dt><kbd>P</kbd></dt><dd>Explorer passport</dd>
+          <dt><kbd>L</kbd></dt><dd>Map layers</dd>
+          <dt><kbd>F</kbd></dt><dd>Places to show</dd>
+          <dt><kbd>T</kbd></dt><dd>Time and season</dd>
+          <dt><kbd>M</kbd></dt><dd>Mute or unmute</dd>
+          <dt><kbd>?</kbd></dt><dd>This list</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Close</dd>
+        </dl>
+      </div>
+      <div class="hud-scrim" id="hud-scrim" hidden></div>
       <div class="sound-pop panel" id="sound-pop" hidden>
         <div class="panel-title">Sound</div>
         <label class="sound-row"><input type="checkbox" id="snd-enabled" /><span>Sound on</span></label>
@@ -38,48 +69,46 @@
         <label class="sound-row"><span>👆 Effects</span><input type="range" data-snd="sfx" min="0" max="1" step="0.01" /></label>
       </div>
 
-      <aside class="layers panel" id="layers">
-        <div class="panel-title">Layers</div>
-        <label><input type="checkbox" data-layer="cities" checked /><span>🏘️ Cities</span></label>
-        <label><input type="checkbox" data-layer="landmarks" checked /><span>🛕 Landmarks</span></label>
-        <fieldset class="layer-spots" aria-label="Tourist spots">
-          <label class="spot" title="Wonders"><input type="checkbox" data-layer="wonders" aria-label="Wonders" checked /><span aria-hidden="true">🕌</span></label>
-          <label class="spot" title="Sacred Trail"><input type="checkbox" data-layer="sacred" aria-label="Sacred Trail" checked /><span aria-hidden="true">🛕</span></label>
-          <label class="spot" title="Wild India"><input type="checkbox" data-layer="wild" aria-label="Wild India" checked /><span aria-hidden="true">🐅</span></label>
-          <label class="spot" title="Beaches"><input type="checkbox" data-layer="beaches" aria-label="Beaches" checked /><span aria-hidden="true">🏖️</span></label>
-          <label class="spot" title="Mountains"><input type="checkbox" data-layer="mountains" aria-label="Mountains" checked /><span aria-hidden="true">🏔️</span></label>
-        </fieldset>
-        <label><input type="checkbox" data-layer="rivers" checked /><span>🌊 Rivers</span></label>
-        <label><input type="checkbox" data-layer="trees" checked /><span>🌳 Forests</span></label>
-        <label><input type="checkbox" data-layer="labels" checked /><span>🏷️ Labels</span></label>
-        <label><input type="checkbox" data-layer="life" checked /><span>🚂 Life</span></label>
-        <label><input type="checkbox" data-layer="weather" checked /><span>🌧️ Weather</span></label>
-        <label><input type="checkbox" data-layer="lights" checked /><span>💡 City lights</span></label>
-        <label class="lite-row" title="Fewer effects for slower devices"><input type="checkbox" id="lite-toggle" /><span>⚡ Lite mode</span></label>
-      </aside>
+      <div class="filter-pop panel popover" id="filter-pop" role="dialog" aria-labelledby="filter-title">
+        <div class="panel-title" id="filter-title">🎚️ Places to show</div>
+        <fieldset class="filter-list" id="filter-list" aria-label="Tourist spot types"></fieldset>
+        <p class="filter-note" id="filter-note" hidden>Landmarks are hidden in Map layers. <button type="button" class="mini-btn" id="filter-landmarks">Show landmarks</button></p>
+        <button type="button" class="mini-btn filter-all" id="filter-all">Show all</button>
+      </div>
 
-      <aside class="world panel" id="world">
-        <div class="world-head">
-          <div class="panel-title">World</div>
-          <span class="world-clock" id="world-clock">🌅 05:00</span>
-        </div>
+      <div class="layers-pop panel popover" id="layers-pop" role="dialog" aria-labelledby="layers-title">
+        <div class="panel-title" id="layers-title">🗂️ Map layers</div>
+        <fieldset class="layer-presets" id="layer-presets" aria-label="Quick presets"></fieldset>
+        <fieldset class="layer-tiles" id="layer-tiles" aria-label="Layers"></fieldset>
+      </div>
+
+      <button type="button" class="world-chip" id="world-chip" title="Time of day and season (T)"><span class="world-clock" id="world-clock">🌅 05:00</span><span class="world-season" id="world-season" aria-hidden="true">❄️</span><span class="caret" aria-hidden="true">▾</span></button>
+      <button type="button" class="btn filter-btn" id="filter-btn" title="Places to show (F)" aria-label="Places to show"><span aria-hidden="true">🎚️</span><span class="top-badge" id="filter-count" aria-hidden="true" hidden>0</span></button>
+      <div class="world-pop panel popover" id="world-pop" role="dialog" aria-labelledby="world-title">
+        <div class="panel-title" id="world-title">🌗 Time &amp; season</div>
         <div class="world-time">
-          <button type="button" class="mini-btn" id="world-auto" title="Play the day/night cycle">▶</button>
+          <button type="button" class="mini-btn" id="world-auto" title="Play the day/night cycle" aria-label="Play the day/night cycle">▶</button>
           <input type="range" id="world-time" min="0" max="24" step="0.05" value="5" aria-label="Time of day" />
         </div>
         <div class="world-seasons" id="world-seasons">
-          <button type="button" data-season="summer" title="Summer: golden fields, Thar haze">☀️</button>
-          <button type="button" data-season="monsoon" title="Monsoon: rain and lush green">🌧️</button>
-          <button type="button" data-season="autumn" title="Autumn: harvest gold">🍂</button>
-          <button type="button" data-season="winter" title="Winter: Himalayan snowfall" class="on">❄️</button>
+          <button type="button" data-season="summer" title="Summer: golden fields, Thar haze" aria-label="Summer" aria-pressed="false">☀️</button>
+          <button type="button" data-season="monsoon" title="Monsoon: rain and lush green" aria-label="Monsoon" aria-pressed="false">🌧️</button>
+          <button type="button" data-season="autumn" title="Autumn: harvest gold" aria-label="Autumn" aria-pressed="false">🍂</button>
+          <button type="button" data-season="winter" title="Winter: Himalayan snowfall" aria-label="Winter" aria-pressed="true" class="on">❄️</button>
         </div>
-      </aside>
+      </div>
 
       <div class="zoom-controls">
+        <div class="btn-pill rail">
+          <button type="button" class="btn" id="layers-btn" title="Map layers (L)" aria-label="Map layers">🗂️</button>
+          <button type="button" class="btn" id="postcard-btn" title="Make a postcard" aria-label="Make a postcard">📸</button>
+        </div>
         <button type="button" class="btn compass" id="compass" title="Face north (N)" aria-label="Compass: face north"><span class="compass-needle" id="compass-needle"><i class="n"></i><i class="s"></i></span><b>N</b></button>
-        <button type="button" class="btn" id="zoom-in" title="Zoom in (+)">+</button>
-        <button type="button" class="btn" id="zoom-out" title="Zoom out (−)">−</button>
-        <button type="button" class="btn" id="reset" title="Show all of India, facing north">⌂</button>
+        <div class="btn-pill">
+          <button type="button" class="btn" id="zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+          <button type="button" class="btn" id="zoom-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+        </div>
+        <button type="button" class="btn" id="reset" title="Show all of India, facing north (0)" aria-label="Show all of India">⌂</button>
         <button type="button" class="btn mm-toggle" id="mm-toggle" title="Show mini-map" aria-label="Close the info card and show the mini-map">🗺️</button>
       </div>
 
@@ -87,6 +116,15 @@
         <canvas id="minimap" width="180" height="200" title="Tap to expand the mini-map"></canvas>
         <button type="button" class="mm-size" id="mm-size" title="Expand mini-map" aria-label="Expand mini-map" aria-expanded="false">⤢</button>
       </div>
+
+      <!-- Phones and short screens only: the tools move into a bottom bar within thumb reach. -->
+      <nav class="bottom-nav" id="bottom-nav" aria-label="Map tools">
+        <button type="button" id="nav-layers"><b aria-hidden="true">🗂️</b><span>Layers</span></button>
+        <button type="button" id="nav-world"><b aria-hidden="true" id="nav-world-icon">❄️</b><span>World</span></button>
+        <button type="button" class="nav-hero" id="nav-stamp"><b aria-hidden="true">🛂</b><span id="nav-stamp-label">Next</span></button>
+        <button type="button" id="nav-share"><b aria-hidden="true">📤</b><span>Share</span></button>
+        <button type="button" id="nav-more"><b aria-hidden="true">⋯</b><span>More</span></button>
+      </nav>
 
       <div id="toast" class="toast" hidden><span id="toast-msg"></span><button type="button" class="mini-btn" id="toast-action" hidden></button></div>
 
@@ -107,7 +145,22 @@
         <div class="passport-box panel" role="dialog" aria-modal="true" aria-labelledby="passport-title">
           <button type="button" class="card-close" id="passport-close" title="Close" aria-label="Close passport">✕</button>
           <div class="panel-title" id="passport-title">🛂 Explorer passport</div>
-          <p class="passport-hint">Open a place's card and press 🛂 Stamp to collect it. Tap a ? for a clue. <span id="passport-where">Stamps are saved in this browser only.</span></p>
+          <details class="pp-account" id="passport-account">
+            <summary title="Sync and passport settings" aria-label="Sync and passport settings"><span class="pp-avatar" id="pp-avatar" aria-hidden="true">☁️</span><span class="pp-status" id="passport-where">Save</span></summary>
+            <div class="pp-menu">
+              <div class="passport-sync" id="passport-sync" hidden>
+                <img class="sync-photo" id="sync-photo" alt="" width="32" height="32" referrerpolicy="no-referrer" hidden />
+                <p id="sync-text" aria-live="polite"></p>
+                <button type="button" class="btn sync-google" id="sync-signin"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Sign in with Google</button>
+                <div class="sync-actions">
+                  <button type="button" class="mini-btn" id="sync-now" hidden>☁️ Sync now</button>
+                  <button type="button" class="mini-btn" id="sync-signout" hidden>Sign out</button>
+                </div>
+              </div>
+              <button type="button" class="mini-btn passport-reset" id="passport-reset">Reset passport</button>
+            </div>
+          </details>
+          <p class="passport-hint">Open a place's card and press 🛂 Stamp. Tap a ? for a clue.</p>
           <div class="passport-progress"><div class="passport-bar"><i id="passport-bar"></i></div><span id="passport-total">0 / 0</span></div>
           <div class="passport-rank">
             <p id="passport-rank" aria-live="polite"></p>
@@ -117,16 +170,6 @@
           <div class="passport-clue" id="passport-clue" aria-live="polite" hidden>
             <p id="passport-clue-text"></p>
             <button type="button" class="mini-btn" id="passport-clue-go">Show me ➜</button>
-          </div>
-          <div class="passport-foot">
-            <div class="passport-sync" id="passport-sync" hidden>
-              <img class="sync-photo" id="sync-photo" alt="" width="32" height="32" referrerpolicy="no-referrer" hidden />
-              <p id="sync-text" aria-live="polite"></p>
-              <button type="button" class="btn sync-google" id="sync-signin"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Sign in with Google</button>
-              <button type="button" class="mini-btn" id="sync-now" hidden>☁️ Sync now</button>
-              <button type="button" class="mini-btn" id="sync-signout" hidden>Sign out</button>
-            </div>
-            <button type="button" class="mini-btn passport-reset" id="passport-reset">Reset passport</button>
           </div>
         </div>
       </div>

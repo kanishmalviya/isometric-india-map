@@ -176,6 +176,7 @@ async function main() {
     sound,
     perf,
     onShare: copyLink,
+    onNativeShare: shareLink,
     onPostcard: postcard,
     passport,
     cloud,
@@ -465,6 +466,17 @@ async function main() {
       ui.toast('🔗 Link copied! It opens the map right here.');
     } catch {
       ui.toast('Copy this link from the address bar to share.');
+    }
+  }
+  // The phone share sheet when there is one, otherwise copy the link.
+  async function shareLink() {
+    if (!navigator.share) return copyLink();
+    lastHash = encodeView({ controls, selected, env, city: cityMode.city() });
+    history.replaceState(null, '', lastHash);
+    try {
+      await navigator.share({ title: document.title, text: 'Explore India with me on IndiaScape', url: location.href });
+    } catch (err) {
+      if (err?.name !== 'AbortError') copyLink();
     }
   }
 

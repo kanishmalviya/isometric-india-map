@@ -1,8 +1,18 @@
 import * as THREE from 'three';
 import { SPOT_KINDS } from '../citymode.js';
 import { polygonsOf, toWorld } from '../geo.js';
-import { clueFor } from '../passport.js';
-import { SPOT_CATEGORIES } from '../spots.js';
+import {
+  LAYER_IDS,
+  LAYERS_KEY,
+  MAP_LAYERS,
+  PRESETS,
+  parseLayerPrefs,
+  presetOf,
+  SPOT_LAYERS,
+  serializeLayerPrefs,
+} from '../layers.js';
+import { clueFor, nearestFirst, nextAward } from '../passport.js';
+import { createPopovers } from './popovers.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -12,42 +22,67 @@ const TIER = { national: ['National Capital', '👑'], capital: ['State Capital'
 function setupWorld(env) {
   const slider = $('world-time'),
     clock = $('world-clock'),
-    auto = $('world-auto');
+    auto = $('world-auto'),
+    chip = $('world-chip'),
+    seasonIcon = $('world-season'),
+    navIcon = $('nav-world-icon');
+  const buttons = [...document.querySelectorAll('#world-seasons [data-season]')];
   const icon = (h) => (h < 5 || h >= 19.5 ? '🌙' : h < 7.5 ? '🌅' : h < 17 ? '☀️' : '🌇');
-  let shown = -1;
+  let shown = -1,
+    time = '05:00';
+  // The chip is a status line: time and season at a glance; its label says what it opens.
+  function labelChip() {
+    const season = buttons.find((b) => b.dataset.season === env.env.season)?.getAttribute('aria-label') ?? '';
+    chip.setAttribute('aria-label', `Time and season: ${time}${season ? `, ${season}` : ''}. Change them`);
+  }
   env.env.onHour = (h) => {
     const m = Math.floor(h * 60) % 1440;
     if (m === shown) return;
     shown = m;
-    clock.textContent = `${icon(h)} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    time = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    clock.textContent = `${icon(h)} ${time}`;
     if (document.activeElement !== slider) slider.value = h;
+    labelChip();
   };
+  function syncAuto() {
+    const on = !!env.env.auto;
+    auto.classList.toggle('on', on);
+    auto.textContent = on ? '⏸' : '▶';
+    auto.title = on ? 'Pause the day/night cycle' : 'Play the day/night cycle';
+    auto.setAttribute('aria-label', auto.title);
+  }
+  function syncSeason() {
+    for (const o of buttons) {
+      const on = o.dataset.season === env.env.season;
+      o.classList.toggle('on', on);
+      o.setAttribute('aria-pressed', String(on));
+      if (on) seasonIcon.textContent = navIcon.textContent = o.textContent;
+    }
+    labelChip();
+  }
   slider.addEventListener('input', () => {
     env.setHour(+slider.value);
     env.setAuto(false);
-    auto.classList.remove('on');
-    auto.textContent = '▶';
+    syncAuto();
   });
   auto.addEventListener('click', () => {
-    const on = !env.env.auto;
-    env.setAuto(on);
-    auto.classList.toggle('on', on);
-    auto.textContent = on ? '⏸' : '▶';
+    env.setAuto(!env.env.auto);
+    syncAuto();
   });
-  const buttons = document.querySelectorAll('#world-seasons [data-season]');
   for (const b of buttons) {
     b.addEventListener('click', () => {
       env.setSeason(b.dataset.season);
-      for (const o of buttons) o.classList.toggle('on', o === b);
+      syncSeason();
     });
   }
   // Re-sync controls after the world state changes from outside (e.g. a shared link).
-  return () => {
-    for (const o of buttons) o.classList.toggle('on', o.dataset.season === env.env.season);
-    auto.classList.toggle('on', env.env.auto);
-    auto.textContent = env.env.auto ? '⏸' : '▶';
+  function sync() {
+    syncSeason();
+    syncAuto();
     slider.value = env.env.hour;
-  };
+  }
+  sync();
+  return sync;
 }
 
 export function setupUI(ctx) {
@@ -56,23 +91,45 @@ export function setupUI(ctx) {
   // ---------- responsive HUD scale ----------
   const rootStyle = document.documentElement.style;
   const foot = document.querySelector('.attribution');
+  const nav = $('bottom-nav');
+  const topbar = document.querySelector('.topbar');
   const app = $('app');
+  const coarse = window.matchMedia('(pointer: coarse)');
   function layoutHUD() {
     const w = window.innerWidth,
       h = window.innerHeight;
     const vmin = Math.min(w, h);
-    // Fluid scale: ~0.8 on phones, ~1 on laptops, up to 1.8 on 4K TVs.
-    const ui = Math.min(1.8, Math.max(0.8, 0.55 + vmin * 0.0005));
+    // Fluid scale: ~0.8 on phones, ~1 on laptops, up to 1.8 on 4K TVs. Touch phones get a slightly higher floor
+    // so buttons stay comfortable to tap.
+    const floor = coarse.matches ? 0.9 : 0.8;
+    const ui = Math.min(1.8, Math.max(floor, 0.55 + vmin * 0.0005));
     const fh = foot ? foot.offsetHeight : 22;
     rootStyle.setProperty('--ui', ui.toFixed(3));
     rootStyle.setProperty('--hud-w', `${(w / ui).toFixed(1)}px`);
     rootStyle.setProperty('--hud-h', `${(h / ui).toFixed(1)}px`);
     rootStyle.setProperty('--foot', `${(fh / ui).toFixed(1)}px`);
     rootStyle.setProperty('--foot-px', `${fh}px`);
+    // The bottom bar only shows on phones and short screens (CSS decides); everything else sits above it.
+    const nh = nav && nav.getClientRects().length ? nav.getBoundingClientRect().height : 0;
+    rootStyle.setProperty('--nav', `${(nh / ui).toFixed(1)}px`);
+    // Bottom edge of the top bar, so cards and pills never slide under it.
+    const tb = topbar ? topbar.getBoundingClientRect().bottom : 70 * ui;
+    rootStyle.setProperty('--top', `${(tb / ui).toFixed(1)}px`);
   }
   layoutHUD();
   window.addEventListener('resize', layoutHUD);
-  if (foot && 'ResizeObserver' in window) new ResizeObserver(layoutHUD).observe(foot);
+  coarse.addEventListener?.('change', layoutHUD);
+  // Phones fire resize late (or not at all) after a rotation; re-measure once the new size has settled.
+  window.addEventListener('orientationchange', () => setTimeout(layoutHUD, 250));
+  const popovers = createPopovers({ scrim: $('hud-scrim') });
+  // Filled in by the bottom-bar section below; the card and passport call it when the stampable place changes.
+  const navHook = { sync: () => {} };
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(layoutHUD);
+    if (foot) ro.observe(foot);
+    if (nav) ro.observe(nav);
+    if (topbar) ro.observe(topbar);
+  }
 
   // ---------- info card ----------
   const card = $('card');
@@ -84,6 +141,7 @@ export function setupUI(ctx) {
     cardStamp.hidden = !stamped;
     cardStamp.classList.toggle('fresh', fresh);
     cardStampBtn.hidden = !entry || entry.kind === 'spot' || !ctx.passport || stamped;
+    navHook.sync();
   }
 
   // "Things to see" list with kind filters, shown on the city card inside City Explorer.
@@ -141,13 +199,12 @@ export function setupUI(ctx) {
   }
   function showCard(entry) {
     app.classList.toggle('card-open', !!entry);
+    cardTarget = entry ?? null;
     syncCardStamp(entry);
     if (!entry) {
       card.hidden = true;
-      cardTarget = null;
       return;
     }
-    cardTarget = entry;
     const d = entry.data;
     let kicker, icon, body;
     const inCity = !!ctx.cityMode && ctx.cityMode.city() === entry;
@@ -186,6 +243,8 @@ export function setupUI(ctx) {
     cardFly.textContent = spotN ? 'Explore city ➜' : 'Visit ➜';
     card.classList.toggle('card-city', inCity);
     card.hidden = false;
+    // The card element is reused: start each place at the top so its title and ✕ are in view.
+    card.scrollTop = 0;
     card.style.animation = 'none';
     void card.offsetWidth;
     card.style.animation = '';
@@ -296,18 +355,133 @@ export function setupUI(ctx) {
   });
 
   // ---------- layers & buttons ----------
-  const layers = {};
-  for (const cb of document.querySelectorAll('[data-layer]')) {
-    layers[cb.dataset.layer] = cb.checked;
+  // Layer tiles and the "Places to show" switches are built from layers.js so the list lives in one place.
+  // Each is a label around a real checkbox, so keyboards, screen readers and TV remotes get native toggles.
+  function layerToggle(cls, { id, title, icon }) {
+    const label = document.createElement('label');
+    label.className = cls;
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.dataset.layer = id;
+    cb.checked = true;
+    const ic = document.createElement('b');
+    ic.setAttribute('aria-hidden', 'true');
+    ic.textContent = icon;
+    const name = document.createElement('span');
+    name.textContent = title;
+    label.append(cb, ic, name);
+    if (cls === 'switch-row') {
+      const sw = document.createElement('i');
+      sw.className = 'sw';
+      sw.setAttribute('aria-hidden', 'true');
+      label.append(sw);
+    }
+    return label;
+  }
+  $('layer-tiles').append(...MAP_LAYERS.map((l) => layerToggle('tile', l)));
+  // "Places to show": the tourist-spot types as switches behind their own button, with a badge counting hidden ones.
+  $('filter-list').append(...SPOT_LAYERS.map((l) => layerToggle('switch-row', l)));
+  const filterBtn = $('filter-btn'),
+    filterCount = $('filter-count');
+  popovers.register('filter', $('filter-pop'), [filterBtn]);
+  $('filter-all').addEventListener('click', () => {
+    setLayers({ ...layers, ...Object.fromEntries(SPOT_LAYERS.map((l) => [l.id, true])) });
+    toast('🎚️ Showing every type of place');
+  });
+  $('filter-landmarks').addEventListener('click', () => setLayers({ ...layers, landmarks: true }));
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+    if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) popovers.toggle('filter');
+  });
+  const presetBtns = PRESETS.map((p) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'preset';
+    b.textContent = `${p.icon} ${p.title}`;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      setLayers(p.layers);
+      toast(`${p.icon} ${p.title} map`);
+    });
+    b.dataset.preset = p.id;
+    return b;
+  });
+  $('layer-presets').append(...presetBtns);
+  popovers.register('layers', $('layers-pop'), [$('layers-btn'), $('nav-layers')]);
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+    if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) popovers.toggle('layers');
+  });
+
+  const layers = loadLayers();
+  const layerBoxes = [...document.querySelectorAll('[data-layer]')];
+  function loadLayers() {
+    try {
+      return parseLayerPrefs(localStorage.getItem(LAYERS_KEY));
+    } catch {
+      return parseLayerPrefs(null);
+    }
+  }
+  function saveLayers() {
+    try {
+      localStorage.setItem(LAYERS_KEY, serializeLayerPrefs(layers));
+    } catch {}
+  }
+  // State is mirrored as classes (not :has()) so the look is right in every browser.
+  function syncLayerControls() {
+    for (const cb of layerBoxes) {
+      cb.checked = layers[cb.dataset.layer] !== false;
+      cb.parentElement.classList.toggle('off', !cb.checked);
+    }
+    const hidden = SPOT_LAYERS.filter((l) => layers[l.id] === false).length;
+    const landmarksOff = layers.landmarks === false;
+    filterCount.hidden = !hidden && !landmarksOff;
+    filterCount.textContent = landmarksOff ? '!' : String(hidden);
+    filterBtn.classList.toggle('filtered', hidden > 0 || landmarksOff);
+    filterBtn.setAttribute(
+      'aria-label',
+      landmarksOff
+        ? 'Places to show: landmarks are hidden'
+        : hidden
+          ? `Places to show: ${hidden} of ${SPOT_LAYERS.length} types hidden`
+          : 'Places to show: all types shown',
+    );
+    $('filter-note').hidden = !landmarksOff;
+    $('filter-list').classList.toggle('dim', landmarksOff);
+    $('filter-all').hidden = !hidden;
+    const preset = presetOf(layers);
+    for (const b of presetBtns) b.setAttribute('aria-pressed', String(b.dataset.preset === preset));
+  }
+  // Switch several layers at once (presets); only changed layers reach the scene.
+  function setLayers(next) {
+    for (const id of LAYER_IDS) {
+      const on = next[id] !== false;
+      if (layers[id] === on) continue;
+      layers[id] = on;
+      onLayer(id, on);
+    }
+    syncLayerControls();
+    saveLayers();
+  }
+  for (const cb of layerBoxes) {
     cb.addEventListener('change', () => {
-      layers[cb.dataset.layer] = cb.checked;
-      onLayer(cb.dataset.layer, cb.checked);
-      const spot = SPOT_CATEGORIES.find((c) => c.id === cb.dataset.layer);
-      if (spot) toast(`${spot.icon} ${spot.title} ${cb.checked ? 'shown' : 'hidden'}`);
+      const id = cb.dataset.layer;
+      layers[id] = cb.checked;
+      onLayer(id, cb.checked);
+      syncLayerControls();
+      saveLayers();
     });
   }
+  // Restore saved choices; the scene starts with everything on, so only hidden layers need applying.
+  for (const id of LAYER_IDS) if (!layers[id]) onLayer(id, false);
+  syncLayerControls();
   $('zoom-in').addEventListener('click', () => controls.zoomBy(2));
   const syncWorld = setupWorld(ctx.env);
+  popovers.register('world', $('world-pop'), [$('world-chip'), $('nav-world')]);
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+    if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) popovers.toggle('world');
+  });
   $('zoom-out').addEventListener('click', () => controls.zoomBy(0.5));
   $('reset').addEventListener('click', () => {
     onSelect(null);
@@ -353,18 +527,12 @@ export function setupUI(ctx) {
     pop.classList.toggle('off', !st.enabled);
   }
   syncSound();
-  sndBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    pop.hidden = !pop.hidden;
-  });
+  popovers.register('sound', pop, [sndBtn]);
   sndOn.addEventListener('change', () => {
     sound.set('enabled', sndOn.checked);
     syncSound();
   });
   for (const s of sliders) s.addEventListener('input', () => sound.set(s.dataset.snd, +s.value));
-  document.addEventListener('pointerdown', (e) => {
-    if (!pop.hidden && !pop.contains(e.target) && e.target !== sndBtn) pop.hidden = true;
-  });
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
     if (e.key === 'm' || e.key === 'M') {
@@ -374,7 +542,7 @@ export function setupUI(ctx) {
   });
 
   // Click and toggle sounds for the HUD (zoom and compass have their own).
-  const SILENT = new Set(['zoom-in', 'zoom-out', 'compass', 'postcard-btn', 'reset', 'card-fly']);
+  const SILENT = new Set(['zoom-in', 'zoom-out', 'compass', 'postcard-btn', 'more-postcard', 'reset', 'card-fly']);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button, #results li, a.btn');
     if (b && !SILENT.has(b.id)) sound.sfx('click');
@@ -412,8 +580,26 @@ export function setupUI(ctx) {
     sound.sfx('toast');
   }
 
+  // ---------- more menu & keyboard shortcuts ----------
+  popovers.register('more', $('more-pop'), [$('more-btn'), $('nav-more')]);
+  popovers.register('keys', $('keys-pop'));
+  $('more-sound').addEventListener('click', () => popovers.open('sound'));
+  $('more-keys').addEventListener('click', () => popovers.open('keys'));
+  $('more-postcard').addEventListener('click', () => {
+    popovers.close(false);
+    ctx.onPostcard?.();
+  });
+  for (const a of $('more-pop').querySelectorAll('a')) a.addEventListener('click', () => popovers.close(false));
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+    if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) popovers.toggle('keys');
+  });
+
   // ---------- share & postcard ----------
-  $('share-link').addEventListener('click', () => ctx.onShare?.());
+  $('share-link').addEventListener('click', () => {
+    popovers.close(false);
+    ctx.onShare?.();
+  });
   const modal = $('postcard'),
     img = $('postcard-img'),
     dl = $('pc-download'),
@@ -428,6 +614,7 @@ export function setupUI(ctx) {
     dl.download = name;
     pcFile = new File([blob], name, { type: 'image/png' });
     shareBtn.hidden = !navigator.canShare?.({ files: [pcFile] });
+    popovers.close(false);
     modal.hidden = false;
   }
   function closePostcard() {
@@ -461,9 +648,13 @@ export function setupUI(ctx) {
     ppReset.classList.remove('armed');
   }
   function syncPassportBadge() {
-    const { count, total } = passport.progress();
+    const { count, total, rank } = passport.progress();
     ppCount.textContent = count;
-    ppBtn.setAttribute('aria-label', `Explorer passport: ${count} of ${total} places stamped`);
+    // At least a sliver of ring once anything is stamped, so the first stamp visibly counts.
+    const pct = total ? (100 * count) / total : 0;
+    $('pass-ring').style.setProperty('--p', `${count ? Math.max(3, pct) : 0}%`);
+    $('pass-sub').textContent = `${count} / ${total} · ${rank.title}`;
+    ppBtn.setAttribute('aria-label', `Explorer passport: ${count} of ${total} places stamped, rank ${rank.title}`);
   }
   function renderPassport() {
     const { count, total, rank, collections, achievements } = passport.progress();
@@ -478,70 +669,150 @@ export function setupUI(ctx) {
         ? ` · ${rank.toNext} more ${rank.toNext === 1 ? 'stamp' : 'stamps'} to ${rank.next.icon} ${rank.next.title}`
         : ' · the highest rank',
     );
-    $('passport-next').hidden = count === total;
+    const next = $('passport-next');
+    next.hidden = count === total;
+    next.textContent = count ? '🧭 Next stamp' : '🧭 Find your first stamp';
+    next.classList.toggle('first', !count);
     const frag = document.createDocumentFragment();
     if (achievements.length) frag.append(renderAchievements(achievements));
     for (const c of collections) {
-      const sec = document.createElement('section');
-      sec.className = 'passport-group';
+      const sec = makeGroup(c.id, `${c.icon} ${c.title}`, c.got, c.of);
       sec.classList.toggle('done', c.got === c.of);
-      const head = document.createElement('h3');
-      head.textContent = `${c.icon} ${c.title}`;
-      const tally = document.createElement('span');
-      tally.textContent = c.got === c.of ? `🏅 ${c.got}/${c.of}` : `${c.got}/${c.of}`;
-      head.append(tally);
       const chips = document.createElement('div');
       chips.className = 'passport-chips';
-      for (const { entry, stamped, date } of c.items) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'passport-chip';
-        if (stamped) {
-          chip.classList.add('stamped');
-          chip.style.setProperty('--tilt', `${stampTilt(entry)}deg`);
-          const icon = document.createElement('span');
-          icon.className = 'stamp-icon';
-          icon.textContent = entry.data.icon || c.icon;
-          const name = document.createElement('span');
-          name.className = 'stamp-name';
-          name.textContent = entry.data.name;
-          chip.append(icon, name);
-          const when = formatStampDate(date);
-          if (when) {
-            const small = document.createElement('small');
-            small.textContent = when;
-            chip.append(small);
-          }
-          chip.title = `Visit ${entry.data.name}`;
-          chip.addEventListener('click', () => {
-            closePassport(false);
-            onSelect(entry);
-            flyToEntry(entry);
-          });
-        } else {
-          chip.textContent = '?';
-          chip.title = 'Not stamped yet: show a clue';
-          chip.setAttribute('aria-label', `Unstamped ${c.title.toLowerCase()} place: show a clue`);
-          chip.setAttribute('aria-pressed', 'false');
-          chip.addEventListener('click', () => showClue(entry, chip));
-        }
-        chips.append(chip);
-      }
-      sec.dataset.c = c.id;
-      sec.append(head, chips);
+      fillChips(chips, c);
+      sec.append(chips);
       frag.append(sec);
     }
     hideClue();
     ppList.replaceChildren(frag);
   }
-  function renderAchievements(list) {
-    const sec = document.createElement('section');
-    sec.className = 'passport-group passport-awards';
-    const head = document.createElement('h3');
-    head.textContent = '🎖️ Achievements';
+  // One accordion row per collection; only one is open at a time so the passport stays short.
+  const MYSTERY_PREVIEW = 6;
+  let openGroup = null;
+  const showAllMysteries = new Set();
+  function makeGroup(id, title, got, of, sub = '') {
+    const sec = document.createElement('details');
+    sec.className = 'passport-group';
+    sec.dataset.c = id;
+    const sum = document.createElement('summary');
+    const name = document.createElement('span');
+    name.className = 'pp-title';
+    name.textContent = title;
+    if (sub) {
+      const small = document.createElement('small');
+      small.textContent = sub;
+      name.append(small);
+    }
+    const meter = document.createElement('span');
+    meter.className = 'pp-meter';
+    meter.setAttribute('aria-hidden', 'true');
+    const fill = document.createElement('i');
+    fill.style.width = `${of ? (100 * got) / of : 0}%`;
+    meter.append(fill);
     const tally = document.createElement('span');
-    tally.textContent = `${list.filter((a) => a.got).length}/${list.length}`;
-    head.append(tally);
+    tally.className = 'pp-count';
+    tally.textContent = got === of ? `🏅 ${got}/${of}` : `${got}/${of}`;
+    sum.append(name, meter, tally);
+    sec.append(sum);
+    // The initial open state also fires a toggle event; skip it so a re-render never scrolls.
+    let primed = openGroup === id;
+    sec.open = primed;
+    sec.addEventListener('toggle', () => {
+      if (primed) {
+        primed = false;
+        return;
+      }
+      hideClue();
+      if (!sec.open) {
+        if (openGroup === id) openGroup = null;
+        return;
+      }
+      openGroup = id;
+      for (const other of ppList.querySelectorAll('details[open]')) if (other !== sec) other.open = false;
+      sec.scrollIntoView({ block: 'nearest' });
+    });
+    return sec;
+  }
+  // Stamps first (newest first), then only a few unknown places, nearest to the camera, so a fresh
+  // passport is not a wall of question marks.
+  function fillChips(chips, c) {
+    const done = c.items.filter((i) => i.stamped).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+    const { x, z } = ctx.controls.target;
+    const todo = nearestFirst(
+      c.items.filter((i) => !i.stamped).map((i) => i.entry),
+      x,
+      z,
+    );
+    const shown = showAllMysteries.has(c.id) ? todo : todo.slice(0, MYSTERY_PREVIEW);
+    const out = [];
+    for (const { entry, date } of done) out.push(stampChip(entry, date, c.icon));
+    for (const entry of shown) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'passport-chip';
+      chip.textContent = '?';
+      chip.title = 'Not stamped yet: show a clue';
+      chip.setAttribute('aria-label', `Unstamped ${c.title.toLowerCase()} place: show a clue`);
+      chip.setAttribute('aria-pressed', 'false');
+      chip.addEventListener('click', () => showClue(entry, chip));
+      out.push(chip);
+    }
+    const rest = todo.length - shown.length;
+    if (rest > 0) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'passport-chip more';
+      more.textContent = `+${rest} more to find`;
+      more.addEventListener('click', () => {
+        showAllMysteries.add(c.id);
+        hideClue();
+        fillChips(chips, c);
+        chips.children[done.length + shown.length]?.focus();
+      });
+      out.push(more);
+    }
+    chips.replaceChildren(...out);
+  }
+  function stampChip(entry, date, fallbackIcon) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'passport-chip stamped';
+    chip.style.setProperty('--tilt', `${stampTilt(entry)}deg`);
+    const icon = document.createElement('span');
+    icon.className = 'stamp-icon';
+    icon.textContent = entry.data.icon || fallbackIcon;
+    const name = document.createElement('span');
+    name.className = 'stamp-name';
+    name.textContent = entry.data.name;
+    chip.append(icon, name);
+    const when = formatStampDate(date);
+    if (when) {
+      const small = document.createElement('small');
+      small.textContent = when;
+      chip.append(small);
+    }
+    chip.title = `Visit ${entry.data.name}`;
+    chip.addEventListener('click', () => {
+      closePassport(false);
+      onSelect(entry);
+      flyToEntry(entry);
+    });
+    return chip;
+  }
+  function renderAchievements(achievements) {
+    const goal = nextAward(achievements);
+    const got = achievements.filter((a) => a.got).length;
+    const sec = makeGroup(
+      'awards',
+      '🎖️ Achievements',
+      got,
+      achievements.length,
+      goal ? `Next: ${goal.icon} ${goal.title} (${goal.have}/${goal.of})` : 'All unlocked!',
+    );
+    sec.classList.add('passport-awards');
+    // Unlocked first, then the ones closest to done.
+    const list = [...achievements].sort((a, b) => b.got - a.got || b.have / b.of - a.have / a.of);
     const grid = document.createElement('ul');
     grid.className = 'award-list';
     for (const a of list) {
@@ -562,7 +833,7 @@ export function setupUI(ctx) {
       li.setAttribute('aria-label', `${a.title}: ${a.got ? 'unlocked' : `locked, ${a.have} of ${a.of}`}. ${a.desc}`);
       grid.append(li);
     }
-    sec.append(head, grid);
+    sec.append(grid);
     return sec;
   }
   // Small, stable tilt per place so the stamp page looks hand-stamped but never reshuffles.
@@ -616,6 +887,23 @@ export function setupUI(ctx) {
     syncIn = $('sync-signin'),
     syncNowBtn = $('sync-now'),
     syncOut = $('sync-signout');
+  const ppAccount = $('passport-account'),
+    ppAccountSum = ppAccount.querySelector('summary');
+  if (!cloud) {
+    // Without sync the chip only holds Reset, so it becomes a plain settings cog.
+    ppAccount.dataset.state = 'local';
+    $('pp-avatar').textContent = '⚙️';
+    $('passport-where').textContent = '';
+    ppAccountSum.title = 'Passport settings. Stamps are saved in this browser.';
+    ppAccountSum.setAttribute('aria-label', ppAccountSum.title);
+  }
+  // Light-dismiss: a tap anywhere else in the passport closes the menu.
+  ppModal.addEventListener('pointerdown', (e) => {
+    if (ppAccount.open && !ppAccount.contains(e.target)) ppAccount.open = false;
+  });
+  ppAccount.addEventListener('toggle', () => {
+    if (!ppAccount.open) disarmReset();
+  });
   const syncTime = (ms) => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   function renderSync() {
     const { state, message, lastSync, user, ready } = cloud.status();
@@ -630,9 +918,29 @@ export function setupUI(ctx) {
       error: `Signed in as ${who}.`,
     }[state];
     syncText.textContent = message ? `${text} ⚠️ ${message}` : text;
-    $('passport-where').textContent = signedIn
-      ? 'Stamps sync to your Google Drive.'
-      : 'Stamps are saved in this browser only.';
+    // Header chip: the player's avatar with a status dot, plus a word only when something needs attention.
+    const problem = !!message || state === 'error';
+    ppAccount.dataset.state = problem
+      ? 'warn'
+      : { off: 'off', connecting: 'busy', syncing: 'busy', synced: 'ok', paused: 'warn' }[state];
+    $('passport-where').textContent = problem
+      ? 'Sync problem'
+      : { off: 'Save', connecting: 'Connecting…', syncing: 'Syncing…', synced: '', paused: 'Paused' }[state];
+    const chipTitle = problem ? `Sync problem: ${message || 'open to retry'}` : text;
+    ppAccountSum.title = chipTitle;
+    ppAccountSum.setAttribute('aria-label', `Sync and passport settings. ${chipTitle}`);
+    const avatar = $('pp-avatar');
+    if (signedIn && user?.photo) {
+      if (avatar.firstElementChild?.src !== user.photo) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        img.src = user.photo;
+        avatar.replaceChildren(img);
+      }
+    } else {
+      avatar.textContent = signedIn ? (user?.name || user?.email || '☁️').trim().charAt(0).toUpperCase() : '☁️';
+    }
     syncIn.hidden = signedIn;
     syncIn.disabled = !ready;
     syncIn.title = text;
@@ -663,6 +971,8 @@ export function setupUI(ctx) {
 
   function openPassport() {
     cloud?.prepare();
+    popovers.close(false);
+    showAllMysteries.clear();
     renderPassport();
     ppModal.hidden = false;
     ppList.scrollTop = 0;
@@ -672,6 +982,7 @@ export function setupUI(ctx) {
     if (ppModal.hidden) return;
     disarmReset();
     hideClue();
+    ppAccount.open = false;
     ppModal.hidden = true;
     if (refocus) ppBtn.focus();
   }
@@ -684,6 +995,10 @@ export function setupUI(ctx) {
       if (e.key === 'Escape') {
         // Close only the passport, not the card behind it (main.js deselects on Escape).
         if (!ppModal.hidden) e.stopImmediatePropagation();
+        if (ppAccount.open) {
+          ppAccount.open = false;
+          return ppAccountSum.focus();
+        }
         return closePassport();
       }
       if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
@@ -720,6 +1035,7 @@ export function setupUI(ctx) {
   }
   function passportChanged(edited = true) {
     syncPassportBadge();
+    navHook.sync();
     drawStampDots();
     ctx.onPassportChange?.();
     if (edited) cloud?.changed();
@@ -745,6 +1061,39 @@ export function setupUI(ctx) {
     toast(news.join(' · '), 'View', openPassport, 6000);
     sound.sfx('badge');
   }
+
+  // ---------- phone bottom bar ----------
+  // Raised button: stamps the open place, else flies to the nearest unstamped place, else opens the passport.
+  const navStamp = $('nav-stamp'),
+    navStampLabel = $('nav-stamp-label');
+  let navMode = '';
+  navStamp.hidden = !passport;
+  function syncNavStamp() {
+    if (!passport) return;
+    const canStamp = !!cardTarget && !cardStampBtn.hidden;
+    const { count, total } = passport.progress();
+    const mode = canStamp ? 'stamp' : count < total ? 'next' : 'passport';
+    navStamp.classList.toggle('ready', canStamp);
+    navStamp.setAttribute(
+      'aria-label',
+      canStamp
+        ? `Stamp ${cardTarget.data.name}`
+        : mode === 'next'
+          ? 'Fly to the closest place you have not stamped'
+          : 'Open your explorer passport',
+    );
+    if (mode === navMode) return;
+    navMode = mode;
+    navStampLabel.textContent = { stamp: 'Stamp', next: 'Next', passport: 'Passport' }[mode];
+  }
+  navStamp.addEventListener('click', () => {
+    if (navMode === 'stamp') return cardStampBtn.click();
+    if (navMode === 'next') return $('passport-next').click();
+    openPassport();
+  });
+  $('nav-share').addEventListener('click', () => (ctx.onNativeShare ?? ctx.onShare)?.());
+  navHook.sync = syncNavStamp;
+  syncNavStamp();
 
   // ---------- minimap size (compact by default, remembered) ----------
   const mmBox = $('minimap-box');

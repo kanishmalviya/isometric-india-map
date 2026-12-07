@@ -62,10 +62,13 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 | Face north | Click the compass or press `N` |
 | Reset view | Reset button, `0` or `Home` |
 | Zoom out (touch) | Two-finger tap; double-tap zooms in |
-| Mute / unmute | `M` or the 🔊 button |
-| Explorer passport | `P` or the 🛂 button |
+| Mute / unmute | `M`; the 🔊 button (or More → Sound settings) opens the volume sliders |
+| Explorer passport | `P` or the 🛂 Passport button (top right) |
+| Time and season | The 🌙 05:00 chip (top right) or `T` opens the time slider and seasons |
+| More | ⋯ holds Copy link, Make a postcard, Sound settings, Lite mode, Keyboard shortcuts (`?`), Source on GitHub and Privacy |
+| Phones | A bottom bar holds Layers, World, the raised 🛂 button (Stamp the open place, or Next to fly to the closest unstamped one), Share (your phone's share sheet) and More; menus open as bottom sheets |
 | Explore a city | Explore city ➜ on any city's card; ‹ India, `Esc` or zooming out returns |
-| Toggle layers | Layers panel (cities, landmarks, rivers, trees, labels); the chips under Landmarks filter Wonders, Sacred Trail, Wild India, Beaches and Mountains |
+| Toggle layers | 🗂️ Map layers button or `L`: tiles for cities, landmarks, rivers, forests, labels, life, weather and city lights, plus Everything / Explorer / Clean presets. The 🎚️ Places to show button under search (or `F`) has switches for Wonders, Sacred Trail, Wild India, Beaches and Mountains; a badge counts hidden types. Your choices are remembered |
 
 ## Features
 
@@ -74,7 +77,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 - States, capitals and major cities appear as game "bases" in 3D.
 - Procedural 3D landmarks, such as the Taj Mahal, India Gate and Gateway of India.
 - Labels change with zoom, from states to cities to landmarks, and avoid overlapping each other.
-- Info cards, search, a minimap and a layers panel.
+- Info cards, search, a Places to show filter, a minimap and a Map layers menu.
 
 ### Living world
 
@@ -82,17 +85,17 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 - **Day and night:** a sunrise sweep on load, a time-of-day slider with ▶ auto-play (one day every 90 seconds), glowing city and town lights at night, and lighthouse beams.
 - **Seasons and weather:** Summer, Monsoon, Autumn and Winter buttons. They shift the fields between golden and lush green and change the Himalayan snow cover. Monsoon brings rain and grey clouds, winter brings snowfall in the mountains, and a heat haze sits over the Thar desert.
 - **Rivers and ocean:** animated, flowing rivers with name labels (Ganga, Brahmaputra, Godavari and more), a shimmering wave ocean, and the Andaman & Nicobar and Lakshadweep islands as small clickable isles with lagoons and palms.
-- The layers panel has 🚂 Life, 🌧️ Weather and 💡 City lights toggles.
+- The Map layers menu has 🚂 Life, 🌧️ Weather and 💡 City lights toggles.
 
 ### Polish
 
 - **Sound:** all audio is generated live with the Web Audio API (no audio files). There is a tanpura drone with Raag Bhupali plucks as music, plus ambience that follows the view: waves over the ocean, wind in the mountains, birds over forests, rain in the monsoon and crickets at night. Clicks, zooms, selections and fly-tos have their own sounds. The 🔊 popover has master, music, ambience and effects sliders, saved in your browser.
 - **Compass and reset:** the compass needle follows the map rotation; clicking it snaps back to north. Reset also faces north.
 - **Mobile:** smoother pinch zoom anchored between the fingers, twist to rotate, double-tap and two-finger tap zoom, bigger buttons and a compact, expandable minimap.
-- **Any screen:** the controls scale with the screen (phones, tablets, laptops and TVs), respect notches/safe areas, rearrange for short landscape screens and show focus rings for keyboard or TV-remote navigation.
-- **Lite mode:** a ⚡ toggle in the Layers panel lowers resolution and drops shadows, rain and some moving life. It switches on automatically on low-end devices or if the frame rate stays low (with an Undo).
-- **Share links:** the address keeps track of the view, like Google Maps: `#@lat,lon,zoomz,bearingb[,place][,t=hour],s=season`. The 🔗 button copies it, and opening the link restores the same spot, rotation, selected place, time and season.
-- **Postcards:** the 📸 button renders the current view as a framed "Greetings from …" postcard PNG with labels and a stamp. You can download it or use your device's share sheet.
+- **Any screen:** the controls scale with the screen (phones, tablets, laptops and TVs), respect notches/safe areas, switch to a bottom bar with bottom-sheet menus on phones and short landscape screens, give touch screens larger targets, and show focus rings for keyboard or TV-remote navigation.
+- **Lite mode:** a ⚡ toggle in the More menu lowers resolution and drops shadows, rain and some moving life. It switches on automatically on low-end devices or if the frame rate stays low (with an Undo).
+- **Share links:** the address keeps track of the view, like Google Maps: `#@lat,lon,zoomz,bearingb[,place][,t=hour],s=season`. More → Copy link (or Share on phones) copies it, and opening the link restores the same spot, rotation, selected place, time and season.
+- **Postcards:** the 📸 button (above the map controls, or in More) renders the current view as a framed "Greetings from …" postcard PNG with labels and a stamp. You can download it or use your device's share sheet.
 - **Explorer passport:** press 🛂 Stamp on a place's card to add it to your passport (🛂 or `P`). Stamps fill eight collections: States & UTs, Capital Cities, Big Cities, Wonders, Sacred Trail, Wild India, Beaches and Mountains. Each stamp is dated, and stamped places get a ✓ on the map and a red dot on the minimap. Tap an unstamped `?` for a clue, or press 🧭 Next stamp to fly to the closest unstamped place. Stamps raise your explorer rank from Tourist to Legend of Bharat and unlock achievements such as Four Metros, Golden Triangle and Seven Sisters. A fanfare plays when a collection is complete, and tapping a stamped place flies you back to it. Progress stays in your browser, or sign in with Google in the passport to sync it across devices.
 - **Passport sync (optional):** Sign in with Google in the passport saves your stamps as one file in the hidden app-data folder of your own Google Drive, so they follow you to any device. IndiaScape has no server: the browser talks to Google directly, and the `drive.appdata` permission cannot see your other Drive files. Stamps from every device are combined, and Reset passport clears them everywhere. See [PRIVACY.md](PRIVACY.md).
 
