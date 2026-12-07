@@ -313,6 +313,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 /* ---------- loading / footer ---------- */
 #loading { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(#3ea0df, #155a8c); z-index: 10; transition: opacity 0.5s; }
 #loading.done { opacity: 0; pointer-events: none; }
+.loading-about { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(620px, calc(100% - 32px)); margin: 0; font: 14px/1.45 'Segoe UI', system-ui, sans-serif; color: #e8f4ff; text-align: center; }
+.loading-about a { color: #ffe08a; }
 .loading-box { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 26px; color: #fff; text-shadow: var(--stroke); }
 .spinner { width: 54px; height: 54px; border: 7px solid rgba(255, 255, 255, 0.3); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

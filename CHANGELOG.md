@@ -9,6 +9,11 @@ need to act on them. A release heading starts with its Git tag, for example
 
 First public version.
 
+### Added
+
+- A privacy policy page, linked from the footer and from a short description
+  of IndiaScape on the loading screen.
+
 ### Changed
 
 - The interactive map is now called IndiaScape.
