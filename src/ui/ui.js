@@ -609,7 +609,60 @@ export function setupUI(ctx) {
     onSelect(entry);
     flyToEntry(entry);
   });
+  // ---------- passport sync (Google sign-in, saved to the player's own Drive) ----------
+  const cloud = passport && ctx.cloud?.available ? ctx.cloud : null;
+  const syncText = $('sync-text'),
+    syncPhoto = $('sync-photo'),
+    syncIn = $('sync-signin'),
+    syncNowBtn = $('sync-now'),
+    syncOut = $('sync-signout');
+  const syncTime = (ms) => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  function renderSync() {
+    const { state, message, lastSync, user, ready } = cloud.status();
+    const signedIn = state !== 'off';
+    const who = user?.name || user?.email || 'your Google account';
+    const text = {
+      off: 'Keep your stamps on every device. They are saved in a hidden folder in your own Google Drive; IndiaScape cannot see your other files.',
+      connecting: 'Waiting for Google…',
+      syncing: `Signed in as ${who}. ☁️ Syncing…`,
+      synced: `Signed in as ${who}. ✅ Synced${lastSync ? ` at ${syncTime(lastSync)}` : ''}.`,
+      paused: `Signed in as ${who}. ⏸ Sync is paused: press Sync now to reconnect.`,
+      error: `Signed in as ${who}.`,
+    }[state];
+    syncText.textContent = message ? `${text} ⚠️ ${message}` : text;
+    $('passport-where').textContent = signedIn
+      ? 'Stamps sync to your Google Drive.'
+      : 'Stamps are saved in this browser only.';
+    syncIn.hidden = signedIn;
+    syncIn.disabled = !ready;
+    syncIn.title = text;
+    $('passport-sync').classList.toggle('signed-out', !signedIn && !message);
+    syncNowBtn.hidden = syncOut.hidden = !signedIn;
+    syncNowBtn.disabled = state === 'connecting' || state === 'syncing';
+    syncPhoto.hidden = !(signedIn && user?.photo);
+    if (!syncPhoto.hidden && syncPhoto.src !== user.photo) syncPhoto.src = user.photo;
+    ppBtn.classList.toggle('sync-off', state === 'paused' || state === 'error');
+  }
+  if (cloud) {
+    $('passport-sync').hidden = false;
+    renderSync();
+    cloud.onStatus(renderSync);
+    cloud.onMerge(({ gained }) => {
+      passportChanged(false);
+      if (!ppModal.hidden) renderPassport();
+      syncCardStamp(cardTarget);
+      if (gained > 0) toast(`☁️ ${gained} ${gained === 1 ? 'stamp' : 'stamps'} added from your other devices.`);
+    });
+    syncIn.addEventListener('click', () => cloud.connect());
+    syncNowBtn.addEventListener('click', () => cloud.syncNow());
+    syncOut.addEventListener('click', () => {
+      cloud.signOut();
+      toast('Signed out. Your stamps stay in this browser.');
+    });
+  }
+
   function openPassport() {
+    cloud?.prepare();
     renderPassport();
     ppModal.hidden = false;
     ppList.scrollTop = 0;
@@ -665,10 +718,11 @@ export function setupUI(ctx) {
   } else {
     ppBtn.hidden = true;
   }
-  function passportChanged() {
+  function passportChanged(edited = true) {
     syncPassportBadge();
     drawStampDots();
     ctx.onPassportChange?.();
+    if (edited) cloud?.changed();
   }
   function onStamp(entry, { completed, achievements = [], rankUp }) {
     passportChanged();
@@ -682,7 +736,12 @@ export function setupUI(ctx) {
     for (const a of achievements) news.push(`${a.icon} Achievement: ${a.title}!`);
     for (const c of completed) news.push(`🏅 Collection complete: ${c.title}!`);
     if (rankUp && count !== total) news.push(`${rankUp.icon} New rank: ${rankUp.title}!`);
-    if (!news.length) return toast(`🛂 Stamped: ${entry.data.name} · ${count}/${total}`);
+    if (!news.length) {
+      const stamped = `🛂 Stamped: ${entry.data.name} · ${count}/${total}`;
+      // A toast button counts as a click, so Google's popup is allowed to open from it.
+      if (cloud?.status().state === 'paused') return toast(`${stamped} · sync paused`, 'Sync', cloud.syncNow, 6000);
+      return toast(stamped);
+    }
     toast(news.join(' · '), 'View', openPassport, 6000);
     sound.sfx('badge');
   }

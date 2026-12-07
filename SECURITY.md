@@ -23,13 +23,17 @@ I aim to acknowledge reports within a week.
 
 ## Scope
 
-IndiaScape is a static site with no backend, accounts or stored user data.
-The main risk is untrusted text reaching the page. In scope:
+IndiaScape is a static site with no backend or stored user data. Optional
+passport sync signs in with Google in the browser and saves one file in the
+player's own Google Drive app-data folder; IndiaScape never receives it. The
+main risk is untrusted text reaching the page. In scope:
 
 - Script execution (XSS) through a crafted share link (`#@…` hash), search
   input, or place and dataset names.
 - A crafted link that makes the page fetch or open an attacker-chosen URL.
 - A dependency vulnerability that is reachable from the shipped bundle.
+- Leaking a player's Google access token, or reading or writing Drive data
+  beyond IndiaScape's own app-data file.
 
 Out of scope:
 

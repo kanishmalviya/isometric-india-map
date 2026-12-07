@@ -4,38 +4,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Entries describe what players see; list tooling changes only when contributors
 need to act on them. A release heading starts with its Git tag, for example
 `## v1.0.0 - YYYY-MM-DD`; the matching section becomes the GitHub release notes.
+Add changes that are merged but not yet released under `Unreleased`, grouped as
+Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
-First public version.
-
 ### Added
 
+- Optional passport sync: press Sign in with Google in the Explorer passport to
+  save your stamps to a hidden IndiaScape folder in your own Google Drive.
+  They then follow you to every device where you sign in. Stamps from all
+  devices are combined, and Reset passport clears them everywhere. For safety
+  the Google access is never saved, so after reloading the page an orange dot
+  on 🛂 shows that sync is paused until you press Sync now. Playing
+  without signing in works exactly as before. See `PRIVACY.md`.
 - A privacy policy page, linked from the footer and from a short description
   of IndiaScape on the loading screen.
 
-### Changed
+### Contributors
 
-- The interactive map is now called IndiaScape.
-- Previously saved sound, minimap and Lite mode settings reset once as part of the rename.
+- Passport sync appears only when the build has a Google OAuth client ID: set
+  the `GOOGLE_CLIENT_ID` repository variable for Pages, or
+  `VITE_GOOGLE_CLIENT_ID` in `.env.local` for local development. See the
+  README's Deploy section.
 
-### Fixed
-
-- City names in the blue and green labels are centred instead of sitting against the left edge, and state capital labels no longer show a 🏛️ icon.
-- On phones, the World panel's time slider and season buttons no longer spill outside the panel, and the Sound panel no longer crowds the search bar.
+## v1.0.1 - 2026-12-05
 
 ### Added
 
-- A 3D isometric map of every state and union territory with biome-based
-  terrain, the Himalayas, rivers, the ocean and the island territories.
-- Capitals, major cities and procedural landmarks with info cards, search, a
-  minimap and a layers panel.
-- Moving life (ships, dhows, birds, trains, clouds), a day and night cycle,
-  four seasons with weather, and procedural Web Audio music and ambience.
-- Share links that restore the view, place, time and season, and postcard
-  PNG export.
-- Lite mode that turns on automatically on low-end devices or when the frame
-  rate stays low.
 - An Explorer passport (🛂 button or `P`): press 🛂 Stamp on a place's card to
   collect it. Stamps fill eight themed collections with a fanfare when one is
   complete, and stamped places can be revisited from the passport. Progress is
@@ -67,6 +63,42 @@ First public version.
   museums as pins on the map. The card lists the places with kind filters, and
   ‹ India, Esc or zooming out returns to the full map. Share links keep the
   city and the chosen place.
+
+### Fixed
+
+- City names in the blue and green labels are centred instead of sitting against the left edge, and state capital labels no longer show a 🏛️ icon.
+
+### Contributors
+
+- Pushing a `v*` tag publishes a GitHub release. The tag needs a matching
+  dated section in this changelog; see "Publishing a release" in
+  CONTRIBUTING.md.
+
+## v1.0.0 - 2026-12-03
+
+First public version.
+
+### Added
+
+- A 3D isometric map of every state and union territory with biome-based
+  terrain, the Himalayas, rivers, the ocean and the island territories.
+- Capitals, major cities and procedural landmarks with info cards, search, a
+  minimap and a layers panel.
+- Moving life (ships, dhows, birds, trains, clouds), a day and night cycle,
+  four seasons with weather, and procedural Web Audio music and ambience.
+- Share links that restore the view, place, time and season, and postcard
+  PNG export.
+- Lite mode that turns on automatically on low-end devices or when the frame
+  rate stays low.
+
+### Changed
+
+- The interactive map is now called IndiaScape.
+- Previously saved sound, minimap and Lite mode settings reset once as part of the rename.
+
+### Fixed
+
+- On phones, the World panel's time slider and season buttons no longer spill outside the panel, and the Sound panel no longer crowds the search bar.
 
 ### Contributors
 

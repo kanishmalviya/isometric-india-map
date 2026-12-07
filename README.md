@@ -34,6 +34,17 @@ The dev server listens on `127.0.0.1` only. To test on a phone on the same netwo
 
 `npm run build` creates a fully static site in `dist/` with relative paths (`base: './'`). Every push to `main` deploys it to GitHub Pages through `.github/workflows/pages.yml` (set **Settings → Pages → Source** to **GitHub Actions** once). You can also host `dist/` on Netlify, Vercel or any static file server; no backend is needed.
 
+#### Passport sync (optional)
+
+Sign in with Google only appears when the build has an OAuth client ID. Without one, the site works as before and stamps stay in the browser.
+
+1. In [Google Cloud Console](https://console.cloud.google.com), create a project, then enable the **Google Drive API** under **APIs & Services → Library**.
+2. Under **Google Auth Platform → Branding**, fill in the app name, support email, home page (your Pages URL) and privacy policy link (`<Pages URL>/privacy.html`, built from `public/privacy.html`). Leave the logo empty: a logo triggers Google's brand verification. Add your `<user>.github.io` domain under authorised domains and verify it in [Google Search Console](https://search.google.com/search-console). Under **Data access**, add the `.../auth/drive.appdata` scope. Under **Audience**, publish the app to production. This scope is non-sensitive, so Google does not require a security review.
+3. Under **Clients**, create an **OAuth client ID** of type **Web application**. Add `https://<user>.github.io` and `http://127.0.0.1:5173` under **Authorized JavaScript origins**. No redirect URI is needed.
+4. Copy the client ID. It is public by design, so it is not a secret.
+   - **Live site:** add it as a repository **variable** named `GOOGLE_CLIENT_ID` (**Settings → Secrets and variables → Actions → Variables**). The Pages workflow passes it to the build.
+   - **Local development:** put `VITE_GOOGLE_CLIENT_ID=<client id>` in a git-ignored `.env.local`.
+
 For a versioned build, download the site archive from [GitHub Releases](https://github.com/kanishmalviya/isometric-india-map/releases), extract it, and serve the extracted directory over HTTP.
 
 ## Controls
@@ -82,7 +93,8 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 - **Lite mode:** a ⚡ toggle in the Layers panel lowers resolution and drops shadows, rain and some moving life. It switches on automatically on low-end devices or if the frame rate stays low (with an Undo).
 - **Share links:** the address keeps track of the view, like Google Maps: `#@lat,lon,zoomz,bearingb[,place][,t=hour],s=season`. The 🔗 button copies it, and opening the link restores the same spot, rotation, selected place, time and season.
 - **Postcards:** the 📸 button renders the current view as a framed "Greetings from …" postcard PNG with labels and a stamp. You can download it or use your device's share sheet.
-- **Explorer passport:** press 🛂 Stamp on a place's card to add it to your passport (🛂 or `P`). Stamps fill eight collections: States & UTs, Capital Cities, Big Cities, Wonders, Sacred Trail, Wild India, Beaches and Mountains. Each stamp is dated, and stamped places get a ✓ on the map and a red dot on the minimap. Tap an unstamped `?` for a clue, or press 🧭 Next stamp to fly to the closest unstamped place. Stamps raise your explorer rank from Tourist to Legend of Bharat and unlock achievements such as Four Metros, Golden Triangle and Seven Sisters. A fanfare plays when a collection is complete, and tapping a stamped place flies you back to it. Progress stays in your browser.
+- **Explorer passport:** press 🛂 Stamp on a place's card to add it to your passport (🛂 or `P`). Stamps fill eight collections: States & UTs, Capital Cities, Big Cities, Wonders, Sacred Trail, Wild India, Beaches and Mountains. Each stamp is dated, and stamped places get a ✓ on the map and a red dot on the minimap. Tap an unstamped `?` for a clue, or press 🧭 Next stamp to fly to the closest unstamped place. Stamps raise your explorer rank from Tourist to Legend of Bharat and unlock achievements such as Four Metros, Golden Triangle and Seven Sisters. A fanfare plays when a collection is complete, and tapping a stamped place flies you back to it. Progress stays in your browser, or sign in with Google in the passport to sync it across devices.
+- **Passport sync (optional):** Sign in with Google in the passport saves your stamps as one file in the hidden app-data folder of your own Google Drive, so they follow you to any device. IndiaScape has no server: the browser talks to Google directly, and the `drive.appdata` permission cannot see your other Drive files. Stamps from every device are combined, and Reset passport clears them everywhere. See [PRIVACY.md](PRIVACY.md).
 
 ## Project structure
 
@@ -98,6 +110,7 @@ src/
   share.js              Share-link (URL hash) parsing and formatting
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
+  cloud.js              Optional passport sync: Google sign-in and Drive app-data storage
   spots.js              Tourist-spot categories shared by layers and passport
   citymode.js           City Explorer: zoomed-in city view with its tourist spots
   perf.js               Lite mode and frame-rate watchdog
