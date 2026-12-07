@@ -5,6 +5,8 @@ A gamified, Clash of Clans–style 3D map of India that you can pan and zoom lik
 **Play it:** [Explore IndiaScape](https://kanishmalviya.github.io/isometric-india-map/)
 
 <!-- Add a screenshot or GIF here, e.g. ![IndiaScape](docs/screenshot.png) -->
+<img width="1919" height="1049" alt="image" src="https://github.com/user-attachments/assets/a6450a2c-f672-43d8-8f4e-4b532113a92c" />
+
 
 ## Requirements
 

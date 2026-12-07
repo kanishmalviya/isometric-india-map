@@ -18,6 +18,8 @@ Added, Changed, Removed, Fixed and Contributors.
   the Google access is never saved, so after reloading the page an orange dot
   on 🛂 shows that sync is paused until you press Sync now. Playing
   without signing in works exactly as before. See `PRIVACY.md`.
+- A privacy policy page, linked from the footer and from a short description
+  of IndiaScape on the loading screen.
 
 ### Contributors
 
