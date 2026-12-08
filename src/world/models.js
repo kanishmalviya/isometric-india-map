@@ -565,21 +565,28 @@ const L = {
 const MODEL_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 
 export function cityModel(city, index) {
-  const geo =
-    city.tier === 'national'
-      ? nationalCapital()
-      : city.tier === 'capital'
-        ? stateCapital(index + 3)
-        : majorCity(index + 11);
-  const mesh = new THREE.Mesh(geo, MODEL_MAT);
-  mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
+  if (city.tier === 'national') return nationalCapital();
+  return city.tier === 'capital' ? stateCapital(index + 3) : majorCity(index + 11);
 }
 
 export function landmarkModel(lm) {
   const m = new MB();
   (L[lm.type] || L.temple)(m, lm.color);
-  const mesh = new THREE.Mesh(m.build(), MODEL_MAT);
-  mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
+  return m.build();
+}
+
+// All models of one kind share a material, so they draw as one BatchedMesh (one call, plus one for shadows)
+// instead of a mesh each. Instance i is geometries[i]; place it with setMatrixAt and hide it with setVisibleAt.
+export function batchModels(geometries) {
+  let vertices = 0;
+  for (const g of geometries) vertices += g.attributes.position.count;
+  const batch = new THREE.BatchedMesh(geometries.length, vertices, 0, MODEL_MAT);
+  batch.castShadow = batch.receiveShadow = true;
+  // The batch spans the whole map; per-model culling happens inside it.
+  batch.frustumCulled = false;
+  for (const g of geometries) {
+    batch.addInstance(batch.addGeometry(g));
+    g.dispose();
+  }
+  return batch;
 }

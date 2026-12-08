@@ -14,7 +14,7 @@ import { setupUI } from './ui/ui.js';
 import { biome, mountainField } from './world/biome.js';
 import { buildEnvironment } from './world/environment.js';
 import { buildLife } from './world/life.js';
-import { cityModel, landmarkModel } from './world/models.js';
+import { batchModels, cityModel, landmarkModel } from './world/models.js';
 import { buildProps } from './world/props.js';
 import { buildTerrain } from './world/terrain.js';
 
@@ -82,17 +82,19 @@ async function main() {
   scene.add(cityGroup, landmarkGroup);
   const entries = [];
   const reserved = [];
-  const pickables = [];
 
-  const placeModel = (group, mesh, lon, lat, scale, entry) => {
-    const holder = new THREE.Group();
+  // Each model is an empty holder carrying its transform; the frame loop copies holders into the batches.
+  const modelGeos = new Map([
+    [cityGroup, []],
+    [landmarkGroup, []],
+  ]);
+  const placeModel = (group, geometry, lon, lat, scale, entry) => {
+    const holder = new THREE.Object3D();
     const [x, z] = toWorld(lon, lat);
     holder.position.set(x, terrain.heightAt(lon, lat), z);
-    holder.add(mesh);
-    holder.userData = { baseScale: scale, bounce: 0, hover: 0 };
-    mesh.userData.entry = entry;
+    holder.userData = { baseScale: scale, bounce: 0, hover: 0, entry };
     group.add(holder);
-    pickables.push(mesh);
+    modelGeos.get(group).push(geometry);
     reserved.push([lon, lat]);
     return holder;
   };
@@ -117,6 +119,21 @@ async function main() {
     entry.holder.userData.cat = entry.cat;
     entries.push(entry);
   });
+  const cityBatch = batchModels(modelGeos.get(cityGroup));
+  const landmarkBatch = batchModels(modelGeos.get(landmarkGroup));
+  scene.add(cityBatch, landmarkBatch);
+  const syncBatch = (batch, group) => {
+    batch.visible = group.visible;
+    if (!group.visible) return;
+    group.children.forEach((h, i) => {
+      batch.setVisibleAt(i, h.visible);
+      if (!h.visible) return;
+      h.updateMatrix();
+      batch.setMatrixAt(i, h.matrix);
+    });
+  };
+  syncBatch(cityBatch, cityGroup);
+  syncBatch(landmarkBatch, landmarkGroup);
   for (const s of terrain.states) {
     const [x, z] = toWorld(s.label[0], s.label[1]);
     const area = s.feature.properties.areaKm ?? 0;
@@ -355,12 +372,15 @@ async function main() {
       while (o && !o.userData.entry) o = o.parent;
       return o ? o.userData.entry : null;
     }
+    // Batches skip hidden models when raycasting, so models hidden by zoom or a layer can't be picked.
     const targets = [];
-    if (cityGroup.visible) targets.push(...cityGroup.children.map((h) => h.children[0]));
-    // Raycasting ignores `visible`, so skip landmarks hidden by zoom or a tourist-spot layer.
-    if (landmarkGroup.visible) for (const h of landmarkGroup.children) if (h.visible) targets.push(h.children[0]);
+    if (cityGroup.visible) targets.push(cityBatch);
+    if (landmarkGroup.visible) targets.push(landmarkBatch);
     const hitModel = raycaster.intersectObjects(targets, false)[0];
-    if (hitModel) return hitModel.object.userData.entry;
+    if (hitModel) {
+      const group = hitModel.object === cityBatch ? cityGroup : landmarkGroup;
+      return group.children[hitModel.batchId].userData.entry;
+    }
     if (life.group.visible) {
       const hitIsle = raycaster.intersectObjects(life.isleMeshes, false)[0];
       if (hitIsle)
@@ -580,9 +600,11 @@ async function main() {
     props.farMountains.scale.y = Math.max(0.01, rise);
     props.update(dt);
     for (const h of cityGroup.children) {
-      const tier = h.children[0].userData.entry.data.tier;
+      const tier = h.userData.entry.data.tier;
       h.visible = tier !== 'major' || vw < 200;
     }
+    syncBatch(cityBatch, cityGroup);
+    syncBatch(landmarkBatch, landmarkGroup);
 
     if (cityMode.active()) {
       if (!controls.flight) cityArrived = true;
