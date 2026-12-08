@@ -5,7 +5,7 @@ import { CITY_MAX_ZOOM, createCityMode, fitView, shouldExit, spotsFor } from './
 import { createCloudSync } from './cloud.js';
 import { toLonLat, topoFeatures, toWorld } from './geo.js';
 import { createPassport } from './passport.js';
-import { createPerf, createShadowScheduler } from './perf.js';
+import { createIdleThrottle, createPerf, createShadowScheduler } from './perf.js';
 import * as places from './places.js';
 import { applyView, encodeView, parseView, slug } from './share.js';
 import { spotCategory } from './spots.js';
@@ -535,10 +535,25 @@ async function main() {
 
   // ---------- loop ----------
   const timer = new THREE.Timer();
+  const idle = createIdleThrottle();
+  const poke = () => idle.poke(performance.now());
+  for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) {
+    window.addEventListener(type, poke, { passive: true, capture: true });
+  }
+  let lastHour = -1;
   function frame() {
+    const now = performance.now();
+    // A flight or a moving sun counts as activity.
+    if (controls.flight || env.env.hour !== lastHour) idle.poke(now);
+    lastHour = env.env.hour;
+    if (!idle.shouldRender(now)) {
+      requestAnimationFrame(frame);
+      return;
+    }
     timer.update();
     const rawDt = timer.getDelta();
-    perf.tick(rawDt);
+    // Throttled frames would look like a slow device to the lite-mode watchdog.
+    if (!idle.state.idle) perf.tick(rawDt);
     const dt = Math.min(0.05, rawDt);
     const t = timer.getElapsed();
     controls.update(dt);
@@ -624,7 +639,8 @@ async function main() {
     }
     labels.update(vw, ui.layers);
     ui.drawMinimap();
-    renderer.shadowMap.needsUpdate = shadowNeedsUpdate();
+    // Idle frames are already throttled, so they redraw shadows every time.
+    renderer.shadowMap.needsUpdate = shadowNeedsUpdate(idle.state.idle ? 1 : 2);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }

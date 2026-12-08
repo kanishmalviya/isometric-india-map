@@ -74,10 +74,10 @@ export function createPerf({ renderer, sun, env, life, props, onResize }) {
 // Decides each frame whether the shadow map must be redrawn. It is redrawn at once when the light
 // or its frustum moves (pan, zoom, time of day) or shadows are switched back on, so the ground never slides under its shadows.
 // Otherwise only drifting clouds and moving life change it, and every other frame is enough.
-export function createShadowScheduler(sun, every = 2) {
+export function createShadowScheduler(sun) {
   const last = { x: Number.NaN, y: 0, z: 0, half: 0, cast: false };
   let frame = 0;
-  return function needsUpdate() {
+  return function needsUpdate(every = 2) {
     const p = sun.position;
     const half = sun.shadow.camera.right;
     frame++;
@@ -91,5 +91,28 @@ export function createShadowScheduler(sun, every = 2) {
       return true;
     }
     return frame % every === 0;
+  };
+}
+
+// Draws at a lower frame rate once nobody has touched the map for a while, to save battery: clouds
+// and trains still move, just less often. Any input, flight or moving sun brings back the full rate.
+export function createIdleThrottle({ idleAfter = 8000, fps = 30 } = {}) {
+  // A little slack so a 60 Hz display reliably draws every other frame.
+  const gap = 1000 / fps - 4;
+  let lastInput = null;
+  let lastFrame = -Infinity;
+  const state = { idle: false };
+  return {
+    state,
+    poke(now) {
+      lastInput = now;
+    },
+    shouldRender(now) {
+      lastInput ??= now;
+      state.idle = now - lastInput >= idleAfter;
+      if (state.idle && now - lastFrame < gap) return false;
+      lastFrame = now;
+      return true;
+    },
   };
 }

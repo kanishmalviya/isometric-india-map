@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createPerf, createShadowScheduler } from './perf.js';
+import { createIdleThrottle, createPerf, createShadowScheduler } from './perf.js';
 
 function fakeStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
@@ -131,6 +131,11 @@ describe('createShadowScheduler', () => {
     expect([1, 2, 3, 4, 5].map(() => needsUpdate())).toEqual([true, false, true, false, true]);
   });
 
+  test('can redraw every frame', () => {
+    const needsUpdate = createShadowScheduler(fakeSun());
+    expect([1, 2, 3].map(() => needsUpdate(1))).toEqual([true, true, true]);
+  });
+
   test('redraws at once when the light moves or the frustum resizes', () => {
     const sun = fakeSun();
     const needsUpdate = createShadowScheduler(sun);
@@ -144,5 +149,35 @@ describe('createShadowScheduler', () => {
     needsUpdate();
     sun.castShadow = true;
     expect(needsUpdate()).toBe(true);
+  });
+});
+
+describe('createIdleThrottle', () => {
+  // Feeds 60 Hz animation frames from `from` for `ms` and counts how many are drawn.
+  const drawn = (throttle, from, ms) => {
+    let n = 0;
+    for (let i = 0; i < (ms * 60) / 1000; i++) if (throttle.shouldRender(from + (i * 1000) / 60)) n++;
+    return n;
+  };
+
+  test('draws every frame until the map has been left alone', () => {
+    const throttle = createIdleThrottle({ idleAfter: 1000 });
+    expect(drawn(throttle, 0, 1000)).toBe(60);
+    expect(throttle.state.idle).toBe(false);
+  });
+
+  test('halves the frame rate once idle', () => {
+    const throttle = createIdleThrottle({ idleAfter: 1000 });
+    drawn(throttle, 0, 1000);
+    expect(drawn(throttle, 1000, 1000)).toBe(30);
+    expect(throttle.state.idle).toBe(true);
+  });
+
+  test('input brings back the full frame rate', () => {
+    const throttle = createIdleThrottle({ idleAfter: 1000 });
+    drawn(throttle, 0, 2000);
+    throttle.poke(2000);
+    expect(drawn(throttle, 2000, 500)).toBe(30);
+    expect(throttle.state.idle).toBe(false);
   });
 });

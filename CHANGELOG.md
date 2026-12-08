@@ -28,6 +28,9 @@ Added, Changed, Removed, Fixed and Contributors.
   updates.
 - Lighter on the graphics card while you look around: shadows are redrawn
   only as often as they change.
+- Uses less battery when left alone: after a few seconds without input the
+  map draws at half the frame rate, and goes back to full speed as soon as you
+  touch it.
 
 ### Added
 
