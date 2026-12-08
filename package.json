@@ -7,6 +7,7 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "data": "node scripts/build-data.mjs",
+    "bench": "node scripts/bench.mjs",
     "lint": "biome lint .",
     "fmt": "biome format --write .",
     "check": "biome check .",

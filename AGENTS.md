@@ -36,6 +36,10 @@ npx vitest run src/share.test.js -t "round-trip"   # a single test
 # Build and data
 npm run build          # production build -> dist/
 npm run data           # re-download sources into raw/ and regenerate public/data/
+
+# Performance
+npm run bench          # load dist/ in headless Edge: startup, draw calls, fps, screenshots
+npm run bench -- --label after --compare bench-out/before.json   # compare two runs
 ```
 
 ## Directory Structure
