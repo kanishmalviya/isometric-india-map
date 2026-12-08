@@ -1,7 +1,7 @@
 {
-  "criticalJs": 240,
-  "allJs": 248,
+  "criticalJs": 224,
+  "allJs": 249,
   "css": 10,
-  "data": 110,
-  "fonts": 13
+  "data": 101,
+  "fonts": 12.5
 }

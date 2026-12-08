@@ -30,6 +30,10 @@ npm run data       # (optional) rebuild public/data/map.topo.json from source da
 
 The dev server listens on `127.0.0.1` only. To test on a phone on the same network, run `npx vite --host` (this exposes the server to your local network).
 
+### Performance
+
+`size-budget.json` sets the gzip budgets that `npm run verify` and CI enforce, a little above the current sizes, so any growth is a deliberate change to that file. `npm run bench` loads `dist/` in headless Edge and reports startup time, draw calls, frame rate and a `worldHash` that must not change when only performance work is done. Compare two builds with `npm run bench -- --label after --compare bench-out/before.json`.
+
 ### Deploy
 
 `npm run build` creates a fully static site in `dist/` with relative paths (`base: './'`). Every push to `main` deploys it to GitHub Pages through `.github/workflows/pages.yml` (set **Settings → Pages → Source** to **GitHub Actions** once). You can also host `dist/` on Netlify, Vercel or any static file server; no backend is needed.
