@@ -26,6 +26,8 @@ Added, Changed, Removed, Fixed and Contributors.
 - Less code to download before the map starts: City Explorer spots and the
   postcard maker load separately, and the 3D engine stays cached between
   updates.
+- Lighter on the graphics card while you look around: shadows are redrawn
+  only as often as they change.
 
 ### Added
 

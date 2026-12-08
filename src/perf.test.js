@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createPerf } from './perf.js';
+import { createPerf, createShadowScheduler } from './perf.js';
 
 function fakeStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
@@ -120,5 +120,29 @@ describe('createPerf', () => {
     for (let s = 0; s < 10; s++) runSecond(perf, 10);
     expect(perf.state.lite).toBe(false);
     expect(perf.state.fps).toBe(60);
+  });
+});
+
+describe('createShadowScheduler', () => {
+  const fakeSun = () => ({ castShadow: true, position: { x: 0, y: 1, z: 0 }, shadow: { camera: { right: 10 } } });
+
+  test('redraws on the first frame, then every other frame while the light is still', () => {
+    const needsUpdate = createShadowScheduler(fakeSun());
+    expect([1, 2, 3, 4, 5].map(() => needsUpdate())).toEqual([true, false, true, false, true]);
+  });
+
+  test('redraws at once when the light moves or the frustum resizes', () => {
+    const sun = fakeSun();
+    const needsUpdate = createShadowScheduler(sun);
+    needsUpdate();
+    sun.position.x = 5;
+    expect(needsUpdate()).toBe(true);
+    expect(needsUpdate()).toBe(false);
+    sun.shadow.camera.right = 20;
+    expect(needsUpdate()).toBe(true);
+    sun.castShadow = false;
+    needsUpdate();
+    sun.castShadow = true;
+    expect(needsUpdate()).toBe(true);
   });
 });

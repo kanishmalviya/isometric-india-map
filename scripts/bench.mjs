@@ -206,9 +206,11 @@ const STATS = `(() => {
 })()`;
 
 const FPS = `new Promise((resolve) => {
-  const start = performance.now(); let n = 0, worst = 0, last = start;
-  const step = (t) => { n++; worst = Math.max(worst, t - last); last = t;
-    if (t - start < 3000) requestAnimationFrame(step); else resolve({ fps: +(n / ((t - start) / 1000)).toFixed(1), worstFrameMs: Math.round(worst) }); };
+  const info = window.__map.renderer.info;
+  const start = performance.now(); let n = 0, worst = 0, last = start, calls = 0;
+  // Draw calls of the previous frame, averaged: some passes (shadows) do not run every frame.
+  const step = (t) => { n++; calls += info.render.calls; worst = Math.max(worst, t - last); last = t;
+    if (t - start < 3000) requestAnimationFrame(step); else resolve({ fps: +(n / ((t - start) / 1000)).toFixed(1), worstFrameMs: Math.round(worst), avgDrawCalls: Math.round(calls / n) }); };
   requestAnimationFrame(step);
 })`;
 
@@ -345,6 +347,7 @@ function compare(before, after) {
     'longestTaskMs',
     'longTasksTotalMs',
     'drawCalls',
+    'avgDrawCalls',
     'triangles',
     'programs',
     'shadowCasters',

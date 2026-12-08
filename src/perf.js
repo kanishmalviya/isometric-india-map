@@ -70,3 +70,26 @@ export function createPerf({ renderer, sun, env, life, props, onResize }) {
     onAutoLite: (fn) => autoListeners.push(fn),
   };
 }
+
+// Decides each frame whether the shadow map must be redrawn. It is redrawn at once when the light
+// or its frustum moves (pan, zoom, time of day) or shadows are switched back on, so the ground never slides under its shadows.
+// Otherwise only drifting clouds and moving life change it, and every other frame is enough.
+export function createShadowScheduler(sun, every = 2) {
+  const last = { x: Number.NaN, y: 0, z: 0, half: 0, cast: false };
+  let frame = 0;
+  return function needsUpdate() {
+    const p = sun.position;
+    const half = sun.shadow.camera.right;
+    frame++;
+    if (p.x !== last.x || p.y !== last.y || p.z !== last.z || half !== last.half || sun.castShadow !== last.cast) {
+      last.x = p.x;
+      last.y = p.y;
+      last.z = p.z;
+      last.half = half;
+      last.cast = sun.castShadow;
+      frame = 0;
+      return true;
+    }
+    return frame % every === 0;
+  };
+}

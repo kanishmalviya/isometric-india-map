@@ -5,7 +5,7 @@ import { CITY_MAX_ZOOM, createCityMode, fitView, shouldExit, spotsFor } from './
 import { createCloudSync } from './cloud.js';
 import { toLonLat, topoFeatures, toWorld } from './geo.js';
 import { createPassport } from './passport.js';
-import { createPerf } from './perf.js';
+import { createPerf, createShadowScheduler } from './perf.js';
 import * as places from './places.js';
 import { applyView, encodeView, parseView, slug } from './share.js';
 import { spotCategory } from './spots.js';
@@ -42,6 +42,7 @@ async function main() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -66,6 +67,7 @@ async function main() {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1d6, 2.1);
   sun.castShadow = true;
+  const shadowNeedsUpdate = createShadowScheduler(sun);
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.02;
@@ -622,6 +624,7 @@ async function main() {
     }
     labels.update(vw, ui.layers);
     ui.drawMinimap();
+    renderer.shadowMap.needsUpdate = shadowNeedsUpdate();
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
