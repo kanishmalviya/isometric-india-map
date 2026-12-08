@@ -182,4 +182,16 @@ describe('distToPolyline', () => {
   test('clamps to segment end points', () => {
     expect(distToPolyline(line, -3, -4)).toBeCloseTo(5);
   });
+
+  test('with a limit, is exact below it and never under it beyond it', () => {
+    const rand = rng(5);
+    for (let i = 0; i < 2000; i++) {
+      const x = -10 + rand() * 30,
+        y = -10 + rand() * 30;
+      const exact = distToPolyline(line, x, y);
+      const limited = distToPolyline(line, x, y, 2.5);
+      if (exact < 2.5) expect(limited).toBe(exact);
+      else expect(limited).toBeGreaterThanOrEqual(2.5);
+    }
+  });
 });

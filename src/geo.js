@@ -222,7 +222,30 @@ export function fbm(x, y, oct = 4) {
   return s;
 }
 
-export function distToPolyline(line, x, y) {
+const lineBoxes = new WeakMap();
+function lineBox(line) {
+  let b = lineBoxes.get(line);
+  if (!b) {
+    b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [px, py] of line) {
+      b[0] = Math.min(b[0], px);
+      b[1] = Math.min(b[1], py);
+      b[2] = Math.max(b[2], px);
+      b[3] = Math.max(b[3], py);
+    }
+    lineBoxes.set(line, b);
+  }
+  return b;
+}
+
+// Distance from (x, y) to a polyline. With `max`, a point clearly farther than `max` returns early with some
+// distance >= max instead of the exact one, which is all a caller fading out at `max` needs.
+export function distToPolyline(line, x, y, max = Infinity) {
+  if (max < Infinity) {
+    const b = lineBox(line);
+    const far = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]));
+    if (far >= max) return far;
+  }
   let best = Infinity;
   for (let i = 0; i < line.length - 1; i++) {
     const [ax, ay] = line[i];
