@@ -466,6 +466,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .loading-fill { transition: y 0.3s ease-out; }
 .loading-bar { --p: 0; position: relative; width: min(220px, 60vw); height: 10px; border: 2px solid #000; border-radius: 6px; background: rgba(255, 255, 255, 0.3); overflow: hidden; }
 .loading-bar::after { content: ''; position: absolute; inset: 0; background: var(--gold); transform: scaleX(var(--p)); transform-origin: left; transition: transform 0.3s ease-out; }
+.btn.loading-retry { width: auto; height: auto; min-height: 48px; padding: 8px 24px; font-size: 22px; }
 @media (prefers-reduced-motion: reduce) { .loading-fill, .loading-bar::after { transition: none; } }
 .attribution { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px calc(10px + env(safe-area-inset-right, 0px)) calc(3px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)); font: 11px 'Segoe UI', system-ui, sans-serif; color: #e8f4ff; background: rgba(10, 30, 50, 0.55); text-align: right; }
 .attribution a { color: #ffe08a; }

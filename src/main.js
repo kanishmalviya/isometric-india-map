@@ -4,7 +4,7 @@ import { MapControls } from './camera/controls.js';
 import { CITY_MAX_ZOOM, createCityMode, fitView, shouldExit, spotsFor } from './citymode.js';
 import { createCloudSync } from './cloud.js';
 import { toLonLat, topoFeatures, toWorld } from './geo.js';
-import { createLoader, readText } from './loader.js';
+import { createLoader, fetchText } from './loader.js';
 import { createPassport } from './passport.js';
 import { createIdleThrottle, createPerf, createShadowScheduler } from './perf.js';
 import * as places from './places.js';
@@ -28,9 +28,11 @@ const loader = createLoader(document.getElementById('loading'));
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
 async function loadData() {
-  const r = await fetch('./data/map.topo.json');
-  if (!r.ok) throw new Error('Failed to load map.topo.json');
-  const topo = JSON.parse(await readText(r, import.meta.env.MAP_BYTES, loader.downloading));
+  const text = await fetchText('./data/map.topo.json', {
+    total: import.meta.env.MAP_BYTES,
+    onProgress: loader.downloading,
+  });
+  const topo = JSON.parse(text);
   const names = ['states', 'outline', 'rivers', 'neighbours'];
   return Object.fromEntries(names.map((n) => [n, topoFeatures(topo, n)]));
 }
@@ -733,10 +735,17 @@ main().catch((err) => {
   const box = document.querySelector('#loading .loading-box');
   if (box) {
     const title = document.createElement('div');
-    title.textContent = '⚠️ Could not build the map';
+    title.textContent = navigator.onLine === false ? '📡 You seem to be offline' : '⚠️ Could not build the map';
     const msg = document.createElement('small');
     msg.style.font = '14px sans-serif';
     msg.textContent = String(err.message || err);
-    box.replaceChildren(title, msg);
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn btn-gold loading-retry';
+    retry.textContent = 'Try again';
+    retry.addEventListener('click', () => location.reload());
+    box.replaceChildren(title, msg, retry);
+    retry.focus();
+    if (navigator.onLine === false) addEventListener('online', () => location.reload(), { once: true });
   }
 });

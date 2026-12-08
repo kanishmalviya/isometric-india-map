@@ -24,6 +24,43 @@ export async function readText(response, total, onProgress) {
   return text;
 }
 
+// Downloads a text file, trying again a few times when the network fails, the server answers with an
+// error or the download stalls (no data for `stallMs`). Throws the last error once every try has failed.
+export async function fetchText(
+  url,
+  { total, onProgress = () => {}, tries = 3, stallMs = 15000, retryMs = 1000, fetchImpl = fetch } = {},
+) {
+  let lastError;
+  for (let i = 0; i < tries; i++) {
+    if (i) await new Promise((r) => setTimeout(r, retryMs * i));
+    const abort = new AbortController();
+    let timer;
+    const poke = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => abort.abort(new Error('The download stalled')), stallMs);
+    };
+    try {
+      poke();
+      const response = await fetchImpl(url, { signal: abort.signal });
+      if (!response.ok) throw new Error(`Could not download the map (error ${response.status})`);
+      return await readText(response, total, (p) => {
+        poke();
+        onProgress(p);
+      });
+    } catch (err) {
+      // fetch() reports a network failure as a bare TypeError ("Failed to fetch").
+      lastError = abort.signal.aborted
+        ? abort.signal.reason
+        : err instanceof TypeError
+          ? new Error('Could not reach the server. Check your connection.')
+          : err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastError;
+}
+
 // Drives the loading screen: a silhouette of India that fills from the bottom, a bar and a step label.
 // Downloading takes the first part of the bar and building the world the rest.
 export function createLoader(root) {

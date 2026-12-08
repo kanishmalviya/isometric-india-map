@@ -49,6 +49,10 @@ Added, Changed, Removed, Fixed and Contributors.
   graphics card (software rendering).
 - The loading screen shows how far along it is: an outline of India fills up
   with a progress bar as the map downloads and the world is built.
+- A shaky connection no longer leaves the loading screen stuck: the map data
+  download is tried again if it fails or stalls, and if it still cannot load
+  a Try again button appears (it also retries by itself when you come back
+  online).
 - IndiaScape works offline and opens instantly on return visits: after the
   first load, its files are kept in your browser.
 

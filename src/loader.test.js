@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createLoader, readText } from './loader.js';
+import { createLoader, fetchText, readText } from './loader.js';
 
 // A response whose body streams the given byte chunks.
 function streamed(chunks) {
@@ -49,6 +49,61 @@ describe('readText', () => {
     const text = await readText({ body: null, text: async () => 'abc' }, 0, (p) => seen.push(p));
     expect(text).toBe('abc');
     expect(seen).toEqual([1]);
+  });
+});
+
+describe('fetchText', () => {
+  const ok = (text) => ({ ok: true, status: 200, body: null, text: async () => text });
+
+  test('tries again after a network error', async () => {
+    let calls = 0;
+    const fetchImpl = async () => {
+      if (calls++ === 0) throw new TypeError('Failed to fetch');
+      return ok('{}');
+    };
+    const seen = [];
+    expect(await fetchText('x', { fetchImpl, retryMs: 0, onProgress: (p) => seen.push(p) })).toBe('{}');
+    expect(calls).toBe(2);
+    expect(seen).toEqual([1]);
+  });
+
+  test('gives up with the last error once every try fails', async () => {
+    let calls = 0;
+    const fetchImpl = async () => {
+      calls++;
+      return { ok: false, status: 503 };
+    };
+    await expect(fetchText('x', { fetchImpl, retryMs: 0, tries: 3 })).rejects.toThrow('error 503');
+    expect(calls).toBe(3);
+  });
+
+  test('abandons a stalled download and starts it again', async () => {
+    let calls = 0;
+    const stalled = (signal) => ({
+      ok: true,
+      status: 200,
+      body: {
+        getReader: () => ({
+          read: () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))),
+        }),
+      },
+    });
+    const fetchImpl = async (_url, { signal }) => (calls++ === 0 ? stalled(signal) : ok('done'));
+    expect(await fetchText('x', { fetchImpl, total: 10, stallMs: 20, retryMs: 0 })).toBe('done');
+    expect(calls).toBe(2);
+  });
+
+  test('explains a network failure in plain words', async () => {
+    const fetchImpl = async () => {
+      throw new TypeError('Failed to fetch');
+    };
+    await expect(fetchText('x', { fetchImpl, retryMs: 0, tries: 1 })).rejects.toThrow('Check your connection');
+  });
+
+  test('reports a stall when it never recovers', async () => {
+    const fetchImpl = (_url, { signal }) =>
+      new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('AbortError'))));
+    await expect(fetchText('x', { fetchImpl, stallMs: 10, retryMs: 0, tries: 2 })).rejects.toThrow('stalled');
   });
 });
 
