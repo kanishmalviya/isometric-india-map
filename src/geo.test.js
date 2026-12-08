@@ -5,6 +5,7 @@ import {
   LAT0,
   LON0,
   linesOf,
+  noise2,
   polygonContains,
   polygonsOf,
   RegionIndex,
@@ -163,6 +164,33 @@ describe('fbm', () => {
       expect(v).toBe(fbm(x, y));
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThan(1);
+    }
+  });
+});
+
+describe('noise2', () => {
+  test('matches the uncached formula whatever was sampled before', () => {
+    const hash = (x, y) => {
+      const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      return h - Math.floor(h);
+    };
+    const reference = (x, y) => {
+      const xi = Math.floor(x),
+        yi = Math.floor(y);
+      const u = (x - xi) ** 2 * (3 - 2 * (x - xi)),
+        v = (y - yi) ** 2 * (3 - 2 * (y - yi));
+      const a = hash(xi, yi),
+        b = hash(xi + 1, yi),
+        c = hash(xi, yi + 1),
+        d = hash(xi + 1, yi + 1);
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    };
+    const rand = rng(11);
+    // Wide range so many lattice points share cache slots.
+    for (let i = 0; i < 50000; i++) {
+      const x = (rand() - 0.5) * 4000,
+        y = (rand() - 0.5) * 4000;
+      expect(noise2(x, y)).toBe(reference(x, y));
     }
   });
 });

@@ -193,9 +193,25 @@ export function rng(seed = 1) {
   };
 }
 
+// Lattice hashes are needed again and again by neighbouring samples, so keep recent ones in a small
+// direct-mapped cache. It stores the exact computed values, so results never change.
+const HASH_SLOTS = 1 << 14;
+const hashX = new Int32Array(HASH_SLOTS).fill(-0x80000000);
+const hashY = new Int32Array(HASH_SLOTS);
+const hashV = new Float64Array(HASH_SLOTS);
 function hash2(x, y) {
+  if ((x | 0) !== x || (y | 0) !== y || x === -0x80000000) {
+    const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return h - Math.floor(h);
+  }
+  const slot = (Math.imul(x, 0x9e3779b1) ^ Math.imul(y, 0x85ebca6b)) >>> 18;
+  if (hashX[slot] === x && hashY[slot] === y) return hashV[slot];
   const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-  return h - Math.floor(h);
+  const v = h - Math.floor(h);
+  hashX[slot] = x;
+  hashY[slot] = y;
+  hashV[slot] = v;
+  return v;
 }
 export function noise2(x, y) {
   const xi = Math.floor(x),
