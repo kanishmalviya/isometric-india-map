@@ -63,6 +63,7 @@ src/
   cloud.js              Optional passport sync (Google sign-in, Drive app-data)
   layers.js             Map layer list, presets and saved layer choices
   perf.js               Lite mode and frame-rate watchdog
+  loader.js             Loading screen progress
   style.css             All HUD styles and responsive layout
   audio/sound.js        Procedural Web Audio music, ambience and effects
   camera/controls.js    Pan, zoom, rotate, touch gestures, fly-to

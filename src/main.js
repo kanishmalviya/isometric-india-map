@@ -4,6 +4,7 @@ import { MapControls } from './camera/controls.js';
 import { CITY_MAX_ZOOM, createCityMode, fitView, shouldExit, spotsFor } from './citymode.js';
 import { createCloudSync } from './cloud.js';
 import { toLonLat, topoFeatures, toWorld } from './geo.js';
+import { createLoader, readText } from './loader.js';
 import { createPassport } from './passport.js';
 import { createIdleThrottle, createPerf, createShadowScheduler } from './perf.js';
 import * as places from './places.js';
@@ -23,10 +24,13 @@ const HOME = { x: 2, z: 0, zoom: 1 };
 const TIER_SCALE = { national: 1.35, capital: 1.05, major: 0.85 };
 const TIER_PRIORITY = { national: 90, capital: 70, major: 40 };
 
+const loader = createLoader(document.getElementById('loading'));
+const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
+
 async function loadData() {
   const r = await fetch('./data/map.topo.json');
   if (!r.ok) throw new Error('Failed to load map.topo.json');
-  const topo = await r.json();
+  const topo = JSON.parse(await readText(r, import.meta.env.MAP_BYTES, loader.downloading));
   const names = ['states', 'outline', 'rivers', 'neighbours'];
   return Object.fromEntries(names.map((n) => [n, topoFeatures(topo, n)]));
 }
@@ -34,6 +38,9 @@ async function loadData() {
 async function main() {
   // City Explorer data is a separate chunk; it downloads while the map data does.
   const [data, { CITY_SPOTS }] = await Promise.all([loadData(), import('./cityspots.js')]);
+  // Let the loading screen show the new step before the long synchronous build.
+  loader.step('Shaping the land…', 0);
+  await nextFrame();
   const host = document.getElementById('scene');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -148,6 +155,8 @@ async function main() {
     entries.push(entry);
   }
 
+  loader.step('Filling the seas and skies…', 0.4);
+  await nextFrame();
   const props = buildProps(scene, terrain, reserved);
   const life = buildLife(scene, terrain);
   const env = buildEnvironment({ scene, sun, hemi, terrain, places });
@@ -676,11 +685,13 @@ async function main() {
     requestAnimationFrame(frame);
   }
   openHash(false);
+  loader.step('Painting…', 0.7);
   // Compile every shader (in parallel where the browser can) and draw a first frame, shadow map
   // included, while the loader still covers the map, so the first visible frame does not stall.
   await renderer.compileAsync(scene, camera);
   frame();
-  await new Promise((r) => requestAnimationFrame(r));
+  loader.step('Ready!', 1);
+  await nextFrame();
   document.getElementById('loading').classList.add('done');
   // Mountains and trees are generated once the map is up, then grow in.
   const worldReady = props.build().then(async (root) => {

@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { serviceWorker } from './scripts/sw-plugin.mjs';
 
@@ -6,6 +7,8 @@ const headers = { 'Allow-Connection-Allowlist-From': '*' };
 
 export default defineConfig({
   base: './',
+  // Size of the map data, so the loading screen can show download progress even when the server compresses it.
+  define: { 'import.meta.env.MAP_BYTES': JSON.stringify(statSync('public/data/map.topo.json').size) },
   build: {
     // The Three.js chunk alone is ~610 kB minified; warn if anything grows past it.
     chunkSizeWarningLimit: 650,

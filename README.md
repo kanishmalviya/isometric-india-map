@@ -121,6 +121,7 @@ src/
   spots.js              Tourist-spot categories shared by layers and passport
   citymode.js           City Explorer: zoomed-in city view with its tourist spots
   perf.js               Lite mode and frame-rate watchdog
+  loader.js             Loading screen progress
   style.css             All HUD styling and responsive layout
   audio/sound.js        Procedural music, ambience and effects (Web Audio)
   camera/controls.js    Pan, zoom, rotate, touch gestures and fly-to
