@@ -1,5 +1,5 @@
 // Lite mode for slower devices: lower pixel ratio, no shadows, fewer particles.
-// Turns on automatically on low-end hardware or when the frame rate stays low,
+// Turns on automatically on low-end hardware, when the browser asks to save data, or when the frame rate stays low,
 // unless the player has made a choice (saved in localStorage). On sharp screens a low
 // frame rate first lowers the resolution a step at a time, and lite mode is the last resort.
 
@@ -7,7 +7,8 @@ const KEY = 'indiascape-lite';
 
 export function createPerf({ renderer, sun, env, life, props, onResize }) {
   const saved = localStorage.getItem(KEY); // '1' | '0' | null
-  const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  const lowEnd =
+    (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || !!navigator.connection?.saveData;
   const listeners = [];
   const autoListeners = [];
   const maxRatio = () => Math.min(2, window.devicePixelRatio);

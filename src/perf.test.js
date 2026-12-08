@@ -29,11 +29,11 @@ function runSecond(perf, fps) {
   for (let i = 0; i < fps; i++) perf.tick(1 / fps);
 }
 
-function setup({ saved, cores = 8, memory = 8, dpr = 1 } = {}) {
+function setup({ saved, cores = 8, memory = 8, dpr = 1, saveData } = {}) {
   vi.stubGlobal('window', { devicePixelRatio: dpr });
   const storage = fakeStorage(saved == null ? {} : { 'indiascape-lite': saved });
   vi.stubGlobal('localStorage', storage);
-  vi.stubGlobal('navigator', { hardwareConcurrency: cores, deviceMemory: memory });
+  vi.stubGlobal('navigator', { hardwareConcurrency: cores, deviceMemory: memory, connection: { saveData } });
   const deps = fakeDeps();
   return { storage, deps, perf: createPerf(deps) };
 }
@@ -62,6 +62,11 @@ describe('createPerf', () => {
     expect(deps.mesh.castShadow).toBe(false);
     expect(deps.env.lite).toBe(true);
     expect(deps.life.lite).toBe(true);
+  });
+
+  test('starts in lite mode when the browser asks to save data', () => {
+    expect(setup({ saveData: true }).perf.state).toMatchObject({ lite: true, auto: true });
+    expect(setup({ saveData: false }).perf.state.lite).toBe(false);
   });
 
   test('honours a saved choice over device detection', () => {

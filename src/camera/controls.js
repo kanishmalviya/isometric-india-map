@@ -128,7 +128,9 @@ export class MapControls {
     const hop = Math.min(1.4, dist / Math.max(40, this.viewWidth()));
     this.velocity.set(0, 0);
     this.rotVel = 0;
-    this.flight = { from, to: { x, z, lz, az }, hop, t: 0, duration };
+    // With reduced motion the camera jumps straight there on the next frame.
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.flight = { from, to: { x, z, lz, az }, hop, t: 0, duration: still ? 0 : duration };
   }
 
   bind() {
