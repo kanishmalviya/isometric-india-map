@@ -29,7 +29,8 @@ function runSecond(perf, fps) {
   for (let i = 0; i < fps; i++) perf.tick(1 / fps);
 }
 
-function setup({ saved, cores = 8, memory = 8 } = {}) {
+function setup({ saved, cores = 8, memory = 8, dpr = 1 } = {}) {
+  vi.stubGlobal('window', { devicePixelRatio: dpr });
   const storage = fakeStorage(saved == null ? {} : { 'indiascape-lite': saved });
   vi.stubGlobal('localStorage', storage);
   vi.stubGlobal('navigator', { hardwareConcurrency: cores, deviceMemory: memory });
@@ -69,7 +70,7 @@ describe('createPerf', () => {
   });
 
   test('set() saves the choice, notifies listeners and caps pixel ratio at 2', () => {
-    const { perf, storage, deps } = setup();
+    const { perf, storage, deps } = setup({ dpr: 3 });
     const onChange = vi.fn();
     perf.onChange(onChange);
 
@@ -112,6 +113,34 @@ describe('createPerf', () => {
     for (let s = 0; s < 10; s++) runSecond(perf, 10);
     expect(perf.state.lite).toBe(false);
     expect(perf.state.fps).toBeCloseTo(10);
+  });
+
+  test('on a sharp screen, lowers the resolution a step at a time before lite mode', () => {
+    const { perf, deps } = setup({ dpr: 2 });
+    const onAuto = vi.fn();
+    perf.onAutoLite(onAuto);
+    for (let s = 0; s < 3; s++) runSecond(perf, 20); // settling period
+
+    const ratios = [];
+    for (let s = 0; s < 12; s++) {
+      runSecond(perf, 20);
+      ratios.push(deps.renderer.pixelRatio);
+    }
+    // One step per slow second, two quiet seconds to settle after each.
+    expect(ratios.slice(0, 9)).toEqual([1.75, 1.75, 1.75, 1.5, 1.5, 1.5, 1.25, 1.25, 1.25]);
+    expect(deps.onResize).toHaveBeenCalledTimes(4);
+    expect(perf.state.lite).toBe(false);
+    expect(onAuto).not.toHaveBeenCalled();
+
+    for (let s = 0; s < 6; s++) runSecond(perf, 20);
+    expect(perf.state).toMatchObject({ lite: true, auto: true });
+  });
+
+  test('keeps full resolution while the frame rate is fine', () => {
+    const { perf, deps } = setup({ dpr: 2 });
+    for (let s = 0; s < 10; s++) runSecond(perf, 60);
+    expect(deps.renderer.pixelRatio).toBeNull();
+    expect(perf.state.pixelRatio).toBe(2);
   });
 
   test('ignores frames while the tab is hidden', () => {

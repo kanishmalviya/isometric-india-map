@@ -31,6 +31,8 @@ Added, Changed, Removed, Fixed and Contributors.
 - Uses less battery when left alone: after a few seconds without input the
   map draws at half the frame rate, and goes back to full speed as soon as you
   touch it.
+- Smoother on phones and sharp screens: if the frame rate drops, the map
+  lowers its resolution a little at a time before falling back to lite mode.
 
 ### Added
 

@@ -1,6 +1,7 @@
 // Lite mode for slower devices: lower pixel ratio, no shadows, fewer particles.
 // Turns on automatically on low-end hardware or when the frame rate stays low,
-// unless the player has made a choice (saved in localStorage).
+// unless the player has made a choice (saved in localStorage). On sharp screens a low
+// frame rate first lowers the resolution a step at a time, and lite mode is the last resort.
 
 const KEY = 'indiascape-lite';
 
@@ -9,7 +10,8 @@ export function createPerf({ renderer, sun, env, life, props, onResize }) {
   const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
   const listeners = [];
   const autoListeners = [];
-  const state = { lite: false, auto: false, fps: 60 };
+  const maxRatio = () => Math.min(2, window.devicePixelRatio);
+  const state = { lite: false, auto: false, fps: 60, pixelRatio: maxRatio() };
   let watch = saved === null; // only auto-switch when the player hasn't chosen
   let slowFor = 0,
     frames = 0,
@@ -18,7 +20,8 @@ export function createPerf({ renderer, sun, env, life, props, onResize }) {
 
   function apply(on) {
     state.lite = on;
-    renderer.setPixelRatio(on ? 1 : Math.min(2, window.devicePixelRatio));
+    state.pixelRatio = on ? 1 : maxRatio();
+    renderer.setPixelRatio(state.pixelRatio);
     sun.castShadow = !on;
     props.setLite(on);
     env.setLite(on);
@@ -50,7 +53,17 @@ export function createPerf({ renderer, sun, env, life, props, onResize }) {
       settle--;
       return;
     }
-    if (!watch || state.lite) return;
+    if (state.lite) return;
+    // Resolution only ever goes down during a visit, so it cannot see-saw.
+    if (state.fps < 45 && state.pixelRatio > 1) {
+      state.pixelRatio = Math.max(1, state.pixelRatio - 0.25);
+      renderer.setPixelRatio(state.pixelRatio);
+      onResize?.();
+      settle = 2;
+      slowFor = 0;
+      return;
+    }
+    if (!watch) return;
     slowFor = state.fps < 40 ? slowFor + 1 : 0;
     if (slowFor >= 4) {
       watch = false;
