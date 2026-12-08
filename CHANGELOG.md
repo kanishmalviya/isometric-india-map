@@ -45,6 +45,7 @@ Added, Changed, Removed, Fixed and Contributors.
 - With your system's reduce-motion setting on, the camera jumps straight to
   a place instead of flying there.
 - Lite mode switches on by itself when your browser's data saver is on.
+- Lite mode switches on by itself when the browser draws without a real graphics card (software rendering).
 - IndiaScape works offline and opens instantly on return visits: after the
   first load, its files are kept in your browser.
 

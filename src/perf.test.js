@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createIdleThrottle, createPerf, createShadowScheduler } from './perf.js';
+import { createIdleThrottle, createPerf, createShadowScheduler, weakGpu } from './perf.js';
 
 function fakeStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
@@ -47,6 +47,37 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// A WebGL context reporting the given renderer names; `unmasked` is only readable through the debug extension.
+function fakeGl({ renderer = 'WebKit WebGL', unmasked, maxTexture = 16384 } = {}) {
+  const P = { RENDERER: 1, MAX_TEXTURE_SIZE: 2, UNMASKED: 3 };
+  return {
+    RENDERER: P.RENDERER,
+    MAX_TEXTURE_SIZE: P.MAX_TEXTURE_SIZE,
+    getExtension: (name) =>
+      name === 'WEBGL_debug_renderer_info' && unmasked ? { UNMASKED_RENDERER_WEBGL: P.UNMASKED } : null,
+    getParameter: (p) => ({ [P.RENDERER]: renderer, [P.MAX_TEXTURE_SIZE]: maxTexture, [P.UNMASKED]: unmasked })[p],
+  };
+}
+
+describe('weakGpu', () => {
+  test('spots software renderers behind a masked name or reported directly', () => {
+    expect(weakGpu(fakeGl({ unmasked: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))' }))).toBe(true);
+    expect(weakGpu(fakeGl({ renderer: 'llvmpipe (LLVM 15.0.7, 256 bits)' }))).toBe(true);
+    expect(weakGpu(fakeGl({ unmasked: 'ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)' }))).toBe(true);
+  });
+
+  test('spots a GPU with a very small texture limit', () => {
+    expect(weakGpu(fakeGl({ unmasked: 'Mali-400 MP', maxTexture: 2048 }))).toBe(true);
+  });
+
+  test('accepts real graphics cards and unknown contexts', () => {
+    expect(weakGpu(fakeGl({ unmasked: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)' }))).toBe(false);
+    expect(weakGpu(fakeGl({ renderer: 'Apple GPU' }))).toBe(false);
+    expect(weakGpu(fakeGl())).toBe(false);
+    expect(weakGpu(undefined)).toBe(false);
+  });
+});
+
 describe('createPerf', () => {
   test('starts in full quality on a capable device', () => {
     const { perf, deps } = setup();
@@ -67,6 +98,15 @@ describe('createPerf', () => {
   test('starts in lite mode when the browser asks to save data', () => {
     expect(setup({ saveData: true }).perf.state).toMatchObject({ lite: true, auto: true });
     expect(setup({ saveData: false }).perf.state.lite).toBe(false);
+  });
+
+  test('starts in lite mode on a software GPU', () => {
+    vi.stubGlobal('window', { devicePixelRatio: 1 });
+    vi.stubGlobal('localStorage', fakeStorage());
+    vi.stubGlobal('navigator', { hardwareConcurrency: 8, deviceMemory: 8 });
+    const deps = fakeDeps();
+    deps.renderer.getContext = () => fakeGl({ renderer: 'llvmpipe (LLVM 15.0.7, 256 bits)' });
+    expect(createPerf(deps).state).toMatchObject({ lite: true, auto: true });
   });
 
   test('honours a saved choice over device detection', () => {

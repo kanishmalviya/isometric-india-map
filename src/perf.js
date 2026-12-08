@@ -1,14 +1,30 @@
 // Lite mode for slower devices: lower pixel ratio, no shadows, fewer particles.
-// Turns on automatically on low-end hardware, when the browser asks to save data, or when the frame rate stays low,
-// unless the player has made a choice (saved in localStorage). On sharp screens a low
-// frame rate first lowers the resolution a step at a time, and lite mode is the last resort.
+// Turns on automatically on low-end hardware or a software/weak GPU, when the browser asks to save data,
+// or when the frame rate stays low, unless the player has made a choice (saved in localStorage). On sharp
+// screens a low frame rate first lowers the resolution a step at a time, and lite mode is the last resort.
 
 const KEY = 'indiascape-lite';
+const SOFTWARE_GPU = /swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen/i;
+
+// True when WebGL runs without a real graphics card (software rendering) or on a very small GPU.
+export function weakGpu(gl) {
+  if (!gl) return false;
+  let name = String(gl.getParameter(gl.RENDERER) ?? '');
+  // Chromium and Safari hide the real name behind a generic one; Firefox reports it directly.
+  if (/^webkit webgl$/i.test(name)) {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) ?? '');
+  }
+  return SOFTWARE_GPU.test(name) || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096;
+}
 
 export function createPerf({ renderer, sun, env, life, props, onResize }) {
   const saved = localStorage.getItem(KEY); // '1' | '0' | null
   const lowEnd =
-    (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || !!navigator.connection?.saveData;
+    (navigator.hardwareConcurrency || 8) <= 4 ||
+    (navigator.deviceMemory || 8) <= 4 ||
+    !!navigator.connection?.saveData ||
+    weakGpu(renderer.getContext?.());
   const listeners = [];
   const autoListeners = [];
   const maxRatio = () => Math.min(2, window.devicePixelRatio);
