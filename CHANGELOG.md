@@ -27,6 +27,11 @@ Added, Changed, Removed, Fixed and Contributors.
   postcard maker load separately, and the 3D engine stays cached between
   updates.
 
+### Added
+
+- IndiaScape works offline and opens instantly on return visits: after the
+  first load, its files are kept in your browser.
+
 ## v1.0.3 - 2026-12-07
 
 ### Added

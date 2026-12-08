@@ -50,8 +50,10 @@ index.html              HUD markup: buttons, panels, minimap, cards
 public/data/            Generated TopoJSON map.topo.json (committed; rebuilt by `npm run data`)
 public/fonts/           Lilita One + its OFL licence
 scripts/build-data.mjs  Downloads pinned sources and simplifies them
+scripts/sw-plugin.mjs   Writes dist/sw.js (precache list + content-hash version)
 src/
   main.js               Entry: loads data, builds the world, runs the frame loop
+  sw.js                 Service worker template, stamped at build time
   geo.js                Projection (lon/lat <-> world), polygons, RNG, noise
   places.js             Curated cities, landmarks and state facts (hand-formatted data)
   cityspots.js          City Explorer tourist spots (hand-formatted, loaded as its own chunk)

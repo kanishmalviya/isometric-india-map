@@ -93,6 +93,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 - **Compass and reset:** the compass needle follows the map rotation; clicking it snaps back to north. Reset also faces north.
 - **Mobile:** smoother pinch zoom anchored between the fingers, twist to rotate, double-tap and two-finger tap zoom, bigger buttons and a compact, expandable minimap.
 - **Any screen:** the controls scale with the screen (phones, tablets, laptops and TVs), respect notches/safe areas, switch to a bottom bar with bottom-sheet menus on phones and short landscape screens, give touch screens larger targets, and show focus rings for keyboard or TV-remote navigation.
+- **Offline:** after the first visit a service worker keeps the game's files in your browser, so it opens instantly and works without a connection. Each release installs a fresh copy and removes the old one.
 - **Lite mode:** a ⚡ toggle in the More menu lowers resolution and drops shadows, rain and some moving life. It switches on automatically on low-end devices or if the frame rate stays low (with an Undo).
 - **Share links:** the address keeps track of the view, like Google Maps: `#@lat,lon,zoomz,bearingb[,place][,t=hour],s=season`. More → Copy link (or Share on phones) copies it, and opening the link restores the same spot, rotation, selected place, time and season.
 - **Postcards:** the 📸 button (above the map controls, or in More) renders the current view as a framed "Greetings from …" postcard PNG with labels and a stamp. You can download it or use your device's share sheet.
@@ -106,7 +107,9 @@ index.html              HUD markup (buttons, panels, minimap, cards)
 public/data/            Pre-built TopoJSON (states, outline, rivers, neighbours in map.topo.json)
 public/fonts/           Lilita One font + its OFL license
 scripts/build-data.mjs  Downloads and simplifies the source data (npm run data)
+scripts/sw-plugin.mjs   Build step that writes dist/sw.js with the list of files to keep offline
 src/
+  sw.js                 Service worker template: offline copy of the page, code, data and font
   main.js               App entry: loads data, builds the world, wires everything up
   geo.js                Lon/lat <-> world projection helpers
   places.js             Curated cities, landmarks and state facts

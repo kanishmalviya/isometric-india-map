@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { serviceWorker } from './scripts/sw-plugin.mjs';
 
 // Lets the app load inside the in-app preview sandbox.
 const headers = { 'Allow-Connection-Allowlist-From': '*' };
@@ -13,6 +14,7 @@ export default defineConfig({
       output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } },
     },
   },
+  plugins: [serviceWorker()],
   server: { headers },
   preview: { headers },
 });

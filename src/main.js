@@ -637,6 +637,11 @@ async function main() {
     await renderer.compileAsync(root, camera, scene);
     props.show();
   });
+  // Keep a copy of the app for offline play and instant return visits. Registered once the world is
+  // built so the downloads never compete with the first load.
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    worldReady.then(() => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
 
   // Handy for debugging in the console.
   window.__map = {
