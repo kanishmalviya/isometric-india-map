@@ -628,8 +628,12 @@ async function main() {
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
   openHash(false);
+  // Compile every shader (in parallel where the browser can) and draw a first frame, shadow map
+  // included, while the loader still covers the map, so the first visible frame does not stall.
+  await renderer.compileAsync(scene, camera);
+  frame();
+  await new Promise((r) => requestAnimationFrame(r));
   document.getElementById('loading').classList.add('done');
 
   // Handy for debugging in the console.

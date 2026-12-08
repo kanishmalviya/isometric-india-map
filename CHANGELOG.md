@@ -14,6 +14,8 @@ Added, Changed, Removed, Fixed and Contributors.
 - The map is ready to explore sooner: building the world takes about a
   quarter of the time it did, with the same mountains, forests and towns in
   the same places.
+- No more stutter when the map first appears: shaders are prepared while the
+  loading screen is still showing.
 
 ## v1.0.3 - 2026-12-07
 
