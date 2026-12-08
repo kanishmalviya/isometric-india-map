@@ -5,6 +5,7 @@
 //   npm run bench -- --label after --compare bench-out/before.json
 //   npm run bench -- --swiftshader                      # software GL, for machines without a GPU
 //   npm run bench -- --runs 9                           # cold loads per viewport (median is reported)
+//   npm run bench -- --dist path/to/other-build         # benchmark another build, e.g. one made from main
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,12 +15,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const dist = path.join(root, 'dist');
 const args = process.argv.slice(2);
 const opt = (name, def) => {
   const i = args.indexOf(`--${name}`);
   return i < 0 ? def : (args[i + 1] ?? true);
 };
+const dist = path.resolve(root, opt('dist', 'dist'));
 const label = opt('label', 'latest');
 const outDir = path.join(root, 'bench-out');
 const compareWith = opt('compare', null);
@@ -146,7 +147,8 @@ const PROBE = `
       __bench.ready = performance.now();
       obs.disconnect();
       let last = performance.now(), n = 0;
-      const step = (t) => { __bench.frames.push(Math.round(t - last)); last = t; if (++n < 30) requestAnimationFrame(step); };
+      // performance.now(), not the rAF timestamp: that one is taken before the loading task ends.
+      const step = () => { const t = performance.now(); __bench.frames.push(Math.round(t - last)); last = t; if (++n < 30) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     }
   }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
@@ -254,8 +256,8 @@ async function runViewport(browser, base, vp, { shots: takeShots }) {
       readyMs: Math.round(__bench.ready),
       firstContentfulPaintMs: fcp ? Math.round(fcp.startTime) : null,
       domContentLoadedMs: Math.round(nav.domContentLoadedEventEnd),
-      firstFrameAfterReadyMs: __bench.frames[1] ?? null,
-      worstFrameAfterReadyMs: Math.max(...__bench.frames.slice(1)),
+      firstFrameAfterReadyMs: __bench.frames[0] ?? null,
+      worstFrameAfterReadyMs: Math.max(...__bench.frames),
       longTasksTotalMs: __bench.longTasks.reduce((a, t) => a + t[1], 0),
       longestTaskMs: Math.max(0, ...__bench.longTasks.map((t) => t[1])),
     };
