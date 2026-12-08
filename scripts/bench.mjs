@@ -95,8 +95,15 @@ async function launch() {
   if (swiftshader) flags.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
   const proc = spawn(findBrowser(), flags, { stdio: 'ignore' });
   const portFile = path.join(profile, 'DevToolsActivePort');
-  for (let i = 0; i < 200 && !fs.existsSync(portFile); i++) await new Promise((r) => setTimeout(r, 50));
-  const [port, wsPath] = fs.readFileSync(portFile, 'utf8').trim().split('\n');
+  // The browser writes this file once it listens; it can be missing, locked or half-written for a moment.
+  let port, wsPath;
+  for (let i = 0; i < 200 && !wsPath; i++) {
+    try {
+      [port, wsPath] = fs.readFileSync(portFile, 'utf8').trim().split('\n');
+    } catch {}
+    if (!wsPath) await new Promise((r) => setTimeout(r, 50));
+  }
+  if (!wsPath) throw new Error('The browser did not open its DevTools port.');
   const ws = new WebSocket(`ws://127.0.0.1:${port}${wsPath}`);
   await new Promise((resolve, reject) => {
     ws.onopen = resolve;
