@@ -137,7 +137,7 @@ To report a vulnerability, follow [SECURITY.md](SECURITY.md) rather than opening
 - State and UT boundaries and the India outline: [DataMeet](https://github.com/datameet/maps) – [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Rivers and neighbouring countries: [Natural Earth](https://www.naturalearthdata.com) (India point-of-view edition) – public domain.
 - Cities, landmarks and state facts: curated by hand in `src/places.js`. Populations are Census of India 2011 figures.
-- Font: [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano – [SIL Open Font License 1.1](public/fonts/OFL.txt).
+- Font: [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano – [SIL Open Font License 1.1](public/fonts/OFL.txt). Shipped as WOFF2, converted from the original TrueType file with every glyph kept.
 - Rendering: [Three.js](https://threejs.org) (MIT). Build tooling: [Vite](https://vite.dev), [mapshaper](https://github.com/mbloch/mapshaper), [Biome](https://biomejs.dev) and [Vitest](https://vitest.dev).
 
 Boundaries are shown as provided by the source data and are for illustrative purposes only. This is not an official map, and it makes no claim about the authenticity or accuracy of international boundaries.

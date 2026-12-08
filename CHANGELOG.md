@@ -20,6 +20,7 @@ Added, Changed, Removed, Fixed and Contributors.
   shows, instead of holding up the loading screen.
 - The map data downloads about 70% faster: borders, coast and rivers now come
   as one compact file instead of four large ones.
+- The game font downloads a quarter faster.
 
 ## v1.0.3 - 2026-12-07
 
