@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { topoFeatures } from './geo.js';
 import {
   ACHIEVEMENTS,
   COLLECTIONS,
@@ -217,7 +218,8 @@ describe('passport', () => {
   });
 
   test('every achievement names places that exist', () => {
-    const states = JSON.parse(readFileSync(new URL('../public/data/states.json', import.meta.url), 'utf8'));
+    const topo = JSON.parse(readFileSync(new URL('../public/data/map.topo.json', import.meta.url), 'utf8'));
+    const states = topoFeatures(topo, 'states');
     const ids = new Set([
       ...CITIES.map((c) => stampId({ kind: 'city', data: c })),
       ...LANDMARKS.map((l) => stampId({ kind: 'landmark', data: l })),

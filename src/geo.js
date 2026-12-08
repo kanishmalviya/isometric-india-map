@@ -22,6 +22,60 @@ export function linesOf(geometry) {
   return [];
 }
 
+// Decodes one layer of a TopoJSON topology into a GeoJSON FeatureCollection. Handles quantized
+// (delta-encoded) and plain arcs and the polygon/line geometry types the map uses. Polygon rings are
+// reversed from TopoJSON's clockwise outer rings to GeoJSON's (RFC 7946) counter-clockwise ones.
+export function topoFeatures(topology, layer) {
+  const t = topology.transform;
+  // A grid step like 0.0005 is not exact in binary, so divide by its whole-number inverse when it has one:
+  // that lands on exactly the number the decimal coordinate would parse to.
+  const decode = (k, i) => {
+    const inv = 1 / t.scale[i];
+    const v = Math.abs(inv - Math.round(inv)) < 1e-9 ? k / Math.round(inv) : k * t.scale[i];
+    return v + t.translate[i];
+  };
+  const arcs = topology.arcs.map((arc) => {
+    if (!t) return arc;
+    let x = 0,
+      y = 0;
+    return arc.map(([dx, dy]) => {
+      x += dx;
+      y += dy;
+      return [decode(x, 0), decode(y, 1)];
+    });
+  });
+  // Joins arcs end to end; a negative index ~i is arc i reversed. Each arc starts where the last one ended.
+  const line = (ids) => {
+    const pts = [];
+    for (const id of ids) {
+      const a = id < 0 ? arcs[~id].slice().reverse() : arcs[id];
+      for (let k = pts.length ? 1 : 0; k < a.length; k++) pts.push(a[k]);
+    }
+    return pts;
+  };
+  const ring = (ids) => line(ids).reverse();
+  const geometry = (g) => {
+    switch (g.type) {
+      case 'Polygon':
+        return { type: g.type, coordinates: g.arcs.map(ring) };
+      case 'MultiPolygon':
+        return { type: g.type, coordinates: g.arcs.map((p) => p.map(ring)) };
+      case 'LineString':
+        return { type: g.type, coordinates: line(g.arcs) };
+      case 'MultiLineString':
+        return { type: g.type, coordinates: g.arcs.map(line) };
+      default:
+        return null;
+    }
+  };
+  const obj = topology.objects[layer];
+  const geoms = obj.type === 'GeometryCollection' ? obj.geometries : [obj];
+  return {
+    type: 'FeatureCollection',
+    features: geoms.map((g) => ({ type: 'Feature', properties: g.properties ?? {}, geometry: geometry(g) })),
+  };
+}
+
 function ringContains(ring, x, y) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {

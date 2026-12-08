@@ -47,7 +47,7 @@ npm run bench -- --label after --compare bench-out/before.json   # compare two r
 
 ```
 index.html              HUD markup: buttons, panels, minimap, cards
-public/data/            Generated GeoJSON (committed; rebuilt by `npm run data`)
+public/data/            Generated TopoJSON map.topo.json (committed; rebuilt by `npm run data`)
 public/fonts/           Lilita One + its OFL licence
 scripts/build-data.mjs  Downloads pinned sources and simplifies them
 src/
@@ -140,7 +140,7 @@ every load. Audio is the exception: musical variation is meant to differ.
   the URL; use `textContent` or the `esc()` helper in `src/ui/ui.js`.
 - Use `Math.random()` for world generation → use `rng(seed)`
 - Add a runtime dependency without an issue discussing it first
-- Edit `public/data/*.json` by hand → change `scripts/build-data.mjs` and run `npm run data`
+- Edit `public/data/map.topo.json` by hand → change `scripts/build-data.mjs` and run `npm run data`
 - Change boundary data except by updating to a newer version of a documented source
 - Commit `raw/`, `dist/`, `node_modules/`, `.env` files or secrets
 - Ship audio files; sound is generated in `src/audio/sound.js`

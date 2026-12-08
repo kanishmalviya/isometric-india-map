@@ -3,7 +3,7 @@ import { createSound } from './audio/sound.js';
 import { MapControls } from './camera/controls.js';
 import { CITY_MAX_ZOOM, createCityMode, fitView, shouldExit, spotsFor } from './citymode.js';
 import { createCloudSync } from './cloud.js';
-import { toLonLat, toWorld } from './geo.js';
+import { toLonLat, topoFeatures, toWorld } from './geo.js';
 import { createPassport } from './passport.js';
 import { createPerf } from './perf.js';
 import * as places from './places.js';
@@ -25,16 +25,11 @@ const TIER_SCALE = { national: 1.35, capital: 1.05, major: 0.85 };
 const TIER_PRIORITY = { national: 90, capital: 70, major: 40 };
 
 async function loadData() {
+  const r = await fetch('./data/map.topo.json');
+  if (!r.ok) throw new Error('Failed to load map.topo.json');
+  const topo = await r.json();
   const names = ['states', 'outline', 'rivers', 'neighbours'];
-  const res = await Promise.all(
-    names.map((n) =>
-      fetch(`./data/${n}.json`).then((r) => {
-        if (!r.ok) throw new Error(`Failed to load ${n}.json`);
-        return r.json();
-      }),
-    ),
-  );
-  return Object.fromEntries(names.map((n, i) => [n, res[i]]));
+  return Object.fromEntries(names.map((n) => [n, topoFeatures(topo, n)]));
 }
 
 async function main() {

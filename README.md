@@ -23,10 +23,10 @@ npm run dev        # http://127.0.0.1:5173
 npm run build      # production build -> dist/
 npm run preview    # serve the production build
 npm run verify     # lint, format check, unit tests, build and size budget (what CI runs)
-npm run data       # (optional) rebuild public/data/*.json from source datasets
+npm run data       # (optional) rebuild public/data/map.topo.json from source datasets
 ```
 
-`npm run data` downloads the source datasets into `raw/`, which is a git-ignored download cache. The source URLs are pinned to fixed upstream commits. It then simplifies the data with mapshaper. The generated JSON files are already in `public/data/`, so you only need this step to refresh the data.
+`npm run data` downloads the source datasets into `raw/`, which is a git-ignored download cache. The source URLs are pinned to fixed upstream commits. It then simplifies the data with mapshaper and packs the four layers (states, outline, rivers, neighbours) into one TopoJSON file, `public/data/map.topo.json`, whose coordinates sit on a 0.0005° grid. The generated file is already committed, so you only need this step to refresh the data.
 
 The dev server listens on `127.0.0.1` only. To test on a phone on the same network, run `npx vite --host` (this exposes the server to your local network).
 
@@ -103,7 +103,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 
 ```
 index.html              HUD markup (buttons, panels, minimap, cards)
-public/data/            Pre-built GeoJSON (states, outline, rivers, neighbours)
+public/data/            Pre-built TopoJSON (states, outline, rivers, neighbours in map.topo.json)
 public/fonts/           Lilita One font + its OFL license
 scripts/build-data.mjs  Downloads and simplifies the source data (npm run data)
 src/

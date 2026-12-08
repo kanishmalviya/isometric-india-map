@@ -18,6 +18,8 @@ Added, Changed, Removed, Fixed and Contributors.
   loading screen is still showing.
 - The map appears sooner: mountains and trees now grow in just after it
   shows, instead of holding up the loading screen.
+- The map data downloads about 70% faster: borders, coast and rivers now come
+  as one compact file instead of four large ones.
 
 ## v1.0.3 - 2026-12-07
 

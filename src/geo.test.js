@@ -11,6 +11,7 @@ import {
   RegionIndex,
   rng,
   toLonLat,
+  topoFeatures,
   toWorld,
 } from './geo.js';
 
@@ -75,6 +76,107 @@ describe('GeoJSON helpers', () => {
     expect(linesOf({ type: 'MultiLineString', coordinates: [line, line] })).toHaveLength(2);
     expect(linesOf({ type: 'Polygon', coordinates: [] })).toEqual([]);
     expect(linesOf(undefined)).toEqual([]);
+  });
+});
+
+describe('topoFeatures', () => {
+  // Two arcs on a 0.0005° grid, delta-encoded: arc 0 runs (0,0)->(1,0)->(1,1), arc 1 runs (1,1)->(0,1)->(0,0).
+  const topology = {
+    type: 'Topology',
+    transform: { scale: [0.0005, 0.0005], translate: [70, 10] },
+    arcs: [
+      [
+        [0, 0],
+        [2000, 0],
+        [0, 2000],
+      ],
+      [
+        [2000, 2000],
+        [-2000, 0],
+        [0, -2000],
+      ],
+    ],
+    objects: {
+      land: {
+        type: 'GeometryCollection',
+        geometries: [
+          { type: 'Polygon', arcs: [[0, 1]], properties: { name: 'A' } },
+          { type: 'MultiPolygon', arcs: [[[~1, ~0]]] },
+          { type: null },
+        ],
+      },
+      rivers: {
+        type: 'GeometryCollection',
+        geometries: [
+          { type: 'LineString', arcs: [0], properties: { name: 'R' } },
+          { type: 'MultiLineString', arcs: [[~0], [1]] },
+        ],
+      },
+    },
+  };
+
+  test('decodes quantized arcs into exact decimal coordinates', () => {
+    const [river] = topoFeatures(topology, 'rivers').features;
+    expect(river.properties).toEqual({ name: 'R' });
+    expect(river.geometry).toEqual({
+      type: 'LineString',
+      coordinates: [
+        [70, 10],
+        [71, 10],
+        [71, 11],
+      ],
+    });
+    const t = { ...topology, transform: { scale: [0.0005, 0.0005], translate: [0, 0] }, arcs: [[[1, 3]]] };
+    t.objects = { p: { type: 'LineString', arcs: [0] } };
+    expect(topoFeatures(t, 'p').features[0].geometry.coordinates).toEqual([[0.0005, 0.0015]]);
+  });
+
+  test('joins arcs, reverses negative ones and winds rings counter-clockwise', () => {
+    const [a, b, empty] = topoFeatures(topology, 'land').features;
+    const ccw = [
+      [70, 10],
+      [70, 11],
+      [71, 11],
+      [71, 10],
+      [70, 10],
+    ];
+    expect(a).toEqual({
+      type: 'Feature',
+      properties: { name: 'A' },
+      geometry: { type: 'Polygon', coordinates: [ccw] },
+    });
+    expect(b.properties).toEqual({});
+    expect(b.geometry.type).toBe('MultiPolygon');
+    expect(b.geometry.coordinates[0][0]).toEqual([
+      [70, 10],
+      [71, 10],
+      [71, 11],
+      [70, 11],
+      [70, 10],
+    ]);
+    expect(empty.geometry).toBeNull();
+    const [, multi] = topoFeatures(topology, 'rivers').features;
+    expect(multi.geometry.coordinates[0]).toEqual([
+      [71, 11],
+      [71, 10],
+      [70, 10],
+    ]);
+  });
+
+  test('passes through arcs of a topology without a transform', () => {
+    const plain = {
+      arcs: [
+        [
+          [0.5, 1.5],
+          [2.5, 3.5],
+        ],
+      ],
+      objects: { l: { type: 'LineString', arcs: [0] } },
+    };
+    expect(topoFeatures(plain, 'l').features[0].geometry.coordinates).toEqual([
+      [0.5, 1.5],
+      [2.5, 3.5],
+    ]);
   });
 });
 

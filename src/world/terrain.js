@@ -725,9 +725,7 @@ export function buildTerrain(scene, data) {
   const [mMinX, mMinZ] = toWorld(58, 44);
   const [mMaxX, mMaxZ] = toWorld(108, -2);
   const mb = { minX: mMinX, minZ: mMinZ, maxX: mMaxX, maxZ: mMaxZ };
-  const outlinePolys = polygonsOf(
-    data.outline.type === 'GeometryCollection' ? data.outline : data.outline.features?.[0]?.geometry,
-  );
+  const outlinePolys = data.outline.features.flatMap((f) => polygonsOf(f.geometry));
   const mask = makeLandMask([outlinePolys, ...neighbourPolys], mb);
   const FOCUS_NEIGHBOURS = new Set(['Nepal', 'Bhutan', 'Bangladesh', 'Sri Lanka']);
   const focusPolys = data.neighbours.features
