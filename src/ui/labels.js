@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+const byPriority = (a, b) => b.priority - a.priority;
+
 // HTML labels projected from world space with LOD + priority-based collision culling.
 export class Labels {
   constructor(container, camera) {
@@ -10,6 +12,9 @@ export class Labels {
     // Only labels whose `scope` matches are shown; null is the normal map, 'city' is City mode.
     this.scope = null;
     this.v = new THREE.Vector3();
+    // Reused every frame so update() allocates nothing: candidates, and placed boxes as flat l,r,t,b runs.
+    this.vis = [];
+    this.placed = [];
   }
 
   // opts: { text, pos:Vector3, kind, priority, minW, maxW, icon, data, layer, group, scope }
@@ -29,7 +34,19 @@ export class Labels {
     }
     div.style.display = 'none';
     this.el.appendChild(div);
-    const item = { ...opts, div, w: 0, h: 0, shown: false, rect: null };
+    const item = {
+      ...opts,
+      div,
+      w: 0,
+      h: 0,
+      shown: false,
+      displayed: false,
+      rect: null,
+      sx: 0,
+      sy: 0,
+      tx: NaN,
+      ty: NaN,
+    };
     if (opts.entry) div.classList.add('clickable');
     this.items.push(item);
     return item;
@@ -56,8 +73,10 @@ export class Labels {
   update(viewWidth, layers) {
     const W = this.el.clientWidth,
       H = this.el.clientHeight;
-    const placed = [];
-    const vis = [];
+    const vis = this.vis;
+    const placed = this.placed;
+    vis.length = 0;
+    let np = 0;
     for (const it of this.items) {
       const ok =
         this.enabled &&
@@ -78,33 +97,67 @@ export class Labels {
         this.hide(it);
         continue;
       }
-      vis.push({ it, x, y });
+      it.sx = x;
+      it.sy = y;
+      vis.push(it);
     }
-    vis.sort((a, b) => b.it.priority - a.it.priority);
-    for (const { it, x, y } of vis) {
+    vis.sort(byPriority);
+    for (const it of vis) {
       if (!it.w) {
-        it.div.style.display = '';
+        this.show(it);
         it.w = it.div.offsetWidth;
         it.h = it.div.offsetHeight;
       }
-      const ox = it.offsetY ?? 0;
-      const r = { l: x - it.w / 2 - 2, r: x + it.w / 2 + 2, t: y - it.h + ox - 2, b: y + ox + 2 };
-      if (placed.some((p) => r.l < p.r && r.r > p.l && r.t < p.b && r.b > p.t)) {
+      const l = it.sx - it.w / 2,
+        t = it.sy - it.h + (it.offsetY ?? 0);
+      const r = l + it.w,
+        b = t + it.h;
+      let hit = false;
+      for (let i = 0; i < np; i += 4) {
+        if (l - 2 < placed[i + 1] && r + 2 > placed[i] && t - 2 < placed[i + 3] && b + 2 > placed[i + 2]) {
+          hit = true;
+          break;
+        }
+      }
+      if (hit) {
         this.hide(it);
         continue;
       }
-      placed.push(r);
-      it.rect = { l: x - it.w / 2, r: x + it.w / 2, t: y - it.h + ox, b: y + ox };
-      it.div.style.display = '';
-      it.div.style.transform = `translate(${(x - it.w / 2).toFixed(1)}px, ${(y - it.h + ox).toFixed(1)}px)`;
+      placed[np++] = l - 2;
+      placed[np++] = r + 2;
+      placed[np++] = t - 2;
+      placed[np++] = b + 2;
+      if (it.rect) {
+        it.rect.l = l;
+        it.rect.r = r;
+        it.rect.t = t;
+        it.rect.b = b;
+      } else it.rect = { l, r, t, b };
+      this.show(it);
+      // Only touch the DOM when the label moved by a visible amount (transforms are written to 0.1px).
+      const tx = Math.round(l * 10),
+        ty = Math.round(t * 10);
+      if (tx !== it.tx || ty !== it.ty) {
+        it.tx = tx;
+        it.ty = ty;
+        it.div.style.transform = `translate(${(tx / 10).toFixed(1)}px, ${(ty / 10).toFixed(1)}px)`;
+      }
       it.shown = true;
     }
   }
 
+  show(it) {
+    if (!it.displayed) {
+      it.div.style.display = '';
+      it.displayed = true;
+    }
+  }
+
   hide(it) {
-    if (it.shown || it.div.style.display !== 'none') {
+    if (it.shown || it.displayed) {
       it.div.style.display = 'none';
       it.shown = false;
+      it.displayed = false;
     }
   }
 }
