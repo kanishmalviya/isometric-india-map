@@ -300,9 +300,8 @@ async function main() {
       else if (entry.kind !== 'spot' && entry !== city) exitCity(false);
     }
     if (entry !== selected) sound.sfx(entry ? 'select' : 'deselect');
-    if (selected?.state) selected.state.top.userData.u.uSelect.value = 0;
     selected = entry;
-    if (entry?.state) entry.state.top.userData.u.uSelect.value = 1;
+    terrain.setSelected(entry?.state ?? null);
     if (entry?.holder) entry.holder.userData.bounce = 1;
     ui.showCard(entry);
     queueHash();
@@ -362,7 +361,6 @@ async function main() {
   }
 
   const raycaster = new THREE.Raycaster();
-  const stateMeshes = terrain.states.map((s) => s.mesh);
   function pick(ndc) {
     raycaster.setFromCamera(ndc, camera);
     if (cityMode.active()) {
@@ -386,18 +384,17 @@ async function main() {
       if (hitIsle)
         return entries.find((e) => e.kind === 'state' && e.data.name === hitIsle.object.userData.isleState) ?? null;
     }
-    const hitState = raycaster.intersectObjects(stateMeshes, false)[0];
-    return hitState ? hitState.object.userData.state.entry : null;
+    const hitState = raycaster.intersectObject(terrain.stateMesh, false)[0];
+    return hitState ? terrain.stateHit(hitState).entry : null;
   }
   function setHover(entry, ev) {
     if (hovered === entry) {
       if (entry && ev) ui.tooltip(entry.data.name, ev.clientX, ev.clientY);
       return;
     }
-    if (hovered?.state) hovered.state.top.userData.u.uHover.value = 0;
     if (hovered?.holder) hovered.holder.userData.hover = 0;
     hovered = entry;
-    if (entry?.state) entry.state.top.userData.u.uHover.value = 1;
+    terrain.setHover(entry?.state ?? null);
     if (entry?.holder) entry.holder.userData.hover = 1;
     host.classList.toggle('pointer', !!entry);
     ui.tooltip(entry && ev ? entry.data.name : null, ev?.clientX, ev?.clientY);

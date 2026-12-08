@@ -33,6 +33,8 @@ Added, Changed, Removed, Fixed and Contributors.
   touch it.
 - Smoother on phones and sharp screens: if the frame rate drops, the map
   lowers its resolution a little at a time before falling back to lite mode.
+- Smoother panning and zooming: all states and neighbouring countries are
+  drawn in two batches instead of a hundred separate pieces.
 
 ### Added
 

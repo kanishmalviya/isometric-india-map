@@ -149,15 +149,57 @@ function extrude(polys, height) {
   return geo;
 }
 
+// Joins extruded shapes into one geometry with every cap first and every wall second, so the whole set draws
+// with two calls. `extra` holds per-shape values written to every vertex as attributes, e.g. { aTop: 1.4 }.
+export function mergeExtruded(items) {
+  const ranges = [[], []];
+  let total = 0;
+  for (const it of items) {
+    for (const g of it.geo.groups) {
+      ranges[g.materialIndex].push([it, g.start, g.count]);
+      total += g.count;
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  const first = items[0];
+  const attrs = {};
+  for (const [name, a] of Object.entries(first.geo.attributes)) attrs[name] = new Float32Array(total * a.itemSize);
+  for (const [name, val] of Object.entries(first.extra ?? {}))
+    attrs[name] = new Float32Array(total * (val.length ?? 1));
+  let v = 0;
+  for (let m = 0; m < 2; m++) {
+    const start = v;
+    for (const [it, from, count] of ranges[m]) {
+      for (const [name, a] of Object.entries(it.geo.attributes)) {
+        attrs[name].set(a.array.subarray(from * a.itemSize, (from + count) * a.itemSize), v * a.itemSize);
+      }
+      for (const [name, val] of Object.entries(it.extra ?? {})) {
+        const vals = val.length ? val : [val];
+        for (let i = 0; i < count; i++) attrs[name].set(vals, (v + i) * vals.length);
+      }
+      v += count;
+    }
+    out.addGroup(start, v - start, m);
+  }
+  for (const [name, arr] of Object.entries(attrs)) {
+    const size = first.geo.attributes[name]?.itemSize ?? first.extra[name].length ?? 1;
+    out.setAttribute(name, new THREE.BufferAttribute(arr, size));
+  }
+  for (const it of items) it.geo.dispose();
+  return out;
+}
+
 const WPOS_VERT = (vs) =>
   'varying vec3 vWPos;\n' +
   vs.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
 
-function makeTopMaterial(map, tint, shared) {
-  const mat = new THREE.MeshLambertMaterial({ map, color: new THREE.Color(tint) });
+// One material for every state top. Each vertex carries its state's tint and index (aTint, aState);
+// uHover/uSelect hold the index of the highlighted state, or -1.
+function makeTopMaterial(map, shared) {
+  const mat = new THREE.MeshLambertMaterial({ map });
   const u = {
-    uHover: { value: 0 },
-    uSelect: { value: 0 },
+    uHover: { value: -1 },
+    uSelect: { value: -1 },
     uTime: shared.uTime,
     uGold: shared.uGold,
     uLush: shared.uLush,
@@ -166,13 +208,19 @@ function makeTopMaterial(map, tint, shared) {
   mat.userData.u = u;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = WPOS_VERT(sh.vertexShader);
+    sh.vertexShader =
+      'attribute vec3 aTint;\nattribute float aState;\nvarying vec3 vTint;\nvarying float vState;\n' +
+      WPOS_VERT(sh.vertexShader).replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvTint = aTint;\nvState = aState;',
+      );
     sh.fragmentShader =
-      'varying vec3 vWPos;\nuniform float uHover;\nuniform float uSelect;\nuniform float uTime;\nuniform float uGold;\nuniform float uLush;\nuniform float uSnow;\n' +
+      'varying vec3 vTint;\nvarying float vState;\nvarying vec3 vWPos;\nuniform float uHover;\nuniform float uSelect;\nuniform float uTime;\nuniform float uGold;\nuniform float uLush;\nuniform float uSnow;\n' +
       sh.fragmentShader
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
+          diffuseColor.rgb *= vTint;
           {
             vec2 g = floor(vWPos.xz * 0.8);
             float chk = mod(g.x + g.y, 2.0);
@@ -193,20 +241,27 @@ function makeTopMaterial(map, tint, shared) {
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
-          totalEmissiveRadiance += vec3(1.0, 0.85, 0.45) * (0.13 * uHover + (0.12 + 0.06 * sin(uTime * 3.0)) * uSelect);`,
+          {
+            float hov = 1.0 - step(0.5, abs(vState - uHover));
+            float sel = 1.0 - step(0.5, abs(vState - uSelect));
+            totalEmissiveRadiance += vec3(1.0, 0.85, 0.45) * (0.13 * hov + (0.12 + 0.06 * sin(uTime * 3.0)) * sel);
+          }`,
         );
   };
   return mat;
 }
 
-function makeSideMaterial(top, shared) {
+// One material for every state wall; aTop is the height of the state the vertex belongs to.
+function makeSideMaterial(shared) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const u = { uTop: { value: top }, uBiome: shared.uBiome, uBounds: shared.uBounds };
+  const u = { uBiome: shared.uBiome, uBounds: shared.uBounds };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = WPOS_VERT(sh.vertexShader);
+    sh.vertexShader =
+      'attribute float aTop;\nvarying float vTop;\n' +
+      WPOS_VERT(sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\nvTop = aTop;');
     sh.fragmentShader =
-      'varying vec3 vWPos;\nuniform float uTop;\nuniform sampler2D uBiome;\nuniform vec4 uBounds;\n' +
+      'varying float vTop;\nvarying vec3 vWPos;\nuniform sampler2D uBiome;\nuniform vec4 uBounds;\n' +
       sh.fragmentShader.replace(
         '#include <map_fragment>',
         `{
@@ -217,7 +272,7 @@ function makeSideMaterial(top, shared) {
           dirt = mix(dirt, vec3(0.45, 0.42, 0.38), smoothstep(0.4, -0.6, y));
           vec2 buv = vec2((vWPos.x - uBounds.x) / (uBounds.z - uBounds.x), 1.0 - (vWPos.z - uBounds.y) / (uBounds.w - uBounds.y));
           vec3 lipC = texture2D(uBiome, clamp(buv, 0.0, 1.0)).rgb * 0.82;
-          float lip = smoothstep(uTop - 0.2 + wob, uTop - 0.16 + wob, y);
+          float lip = smoothstep(vTop - 0.2 + wob, vTop - 0.16 + wob, y);
           vec3 c = mix(pow(dirt, vec3(2.2)), lipC, lip);
           c *= mix(0.5, 1.0, smoothstep(-0.7, 0.3, y));
           diffuseColor.rgb *= c;
@@ -671,17 +726,17 @@ export function buildTerrain(scene, data) {
   const stateIndex = new RegionIndex();
   const states = [];
   const borderPos = [];
+  const stateParts = [];
   data.states.features.forEach((f, i) => {
     const name = f.properties.name;
     const height = STATE_HEIGHT[name] ?? 1.1;
     const polys = polygonsOf(f.geometry);
-    const top = makeTopMaterial(biomeTex, TINTS[i % TINTS.length], shared);
-    const side = makeSideMaterial(height, shared);
-    const mesh = new THREE.Mesh(extrude(polys, height), [top, side]);
-    mesh.castShadow = mesh.receiveShadow = true;
-    const state = { name, height, polys, mesh, top, feature: f, label: [f.properties.lx, f.properties.ly] };
-    mesh.userData.state = state;
-    group.add(mesh);
+    const tint = new THREE.Color(TINTS[i % TINTS.length]);
+    stateParts.push({
+      geo: extrude(polys, height),
+      extra: { aTint: [tint.r, tint.g, tint.b], aTop: height, aState: i },
+    });
+    const state = { name, height, polys, id: i, feature: f, label: [f.properties.lx, f.properties.ly] };
     states.push(state);
     stateIndex.add(polys, state);
     for (const poly of polys) {
@@ -695,6 +750,15 @@ export function buildTerrain(scene, data) {
     }
   });
 
+  const stateTop = makeTopMaterial(biomeTex, shared);
+  const stateMesh = new THREE.Mesh(mergeExtruded(stateParts), [stateTop, makeSideMaterial(shared)]);
+  stateMesh.castShadow = stateMesh.receiveShadow = true;
+  group.add(stateMesh);
+  const stateHit = (hit) => states[stateMesh.geometry.attributes.aState.getX(hit.face.a)];
+  const highlight = (key, state) => {
+    stateTop.userData.u[key].value = state ? state.id : -1;
+  };
+
   const lineMats = [];
   const borderGeo = new LineSegmentsGeometry().setPositions(borderPos);
   const borderMat = new LineMaterial({ color: 0x3d5a1e, linewidth: 1.6, transparent: true, opacity: 0.7 });
@@ -705,15 +769,16 @@ export function buildTerrain(scene, data) {
   const neighbourIndex = new RegionIndex();
   const neighbourMat = [makeNeighbourMaterial(shared), new THREE.MeshLambertMaterial({ color: 0x857e6c })];
   const neighbourPolys = [];
+  const neighbourParts = [];
   for (const f of data.neighbours.features) {
     const polys = polygonsOf(f.geometry);
     neighbourPolys.push(polys);
     neighbourIndex.add(polys, f.properties.name);
-    const mesh = new THREE.Mesh(extrude(polys, NEIGHBOUR_HEIGHT), neighbourMat);
-    mesh.receiveShadow = true;
-    mesh.userData.neighbour = f.properties.name;
-    group.add(mesh);
+    neighbourParts.push({ geo: extrude(polys, NEIGHBOUR_HEIGHT) });
   }
+  const neighbourMesh = new THREE.Mesh(mergeExtruded(neighbourParts), neighbourMat);
+  neighbourMesh.receiveShadow = true;
+  group.add(neighbourMesh);
 
   const heightAt = (lon, lat) => {
     const s = stateIndex.find(lon, lat);
@@ -796,6 +861,11 @@ export function buildTerrain(scene, data) {
     group,
     shared,
     states,
+    // One mesh holds every state: pick with stateMesh + stateHit(hit), highlight with setHover/setSelected.
+    stateMesh,
+    stateHit,
+    setHover: (state) => highlight('uHover', state),
+    setSelected: (state) => highlight('uSelect', state),
     stateIndex,
     neighbourIndex,
     focusDistance: focus.distance,
