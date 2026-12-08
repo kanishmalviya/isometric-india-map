@@ -5,7 +5,14 @@ const headers = { 'Allow-Connection-Allowlist-From': '*' };
 
 export default defineConfig({
   base: './',
-  build: { chunkSizeWarningLimit: 1200 },
+  build: {
+    // The Three.js chunk alone is ~610 kB minified; warn if anything grows past it.
+    chunkSizeWarningLimit: 650,
+    rolldownOptions: {
+      // Three.js changes far less often than the app, so a separate chunk stays cached across releases.
+      output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } },
+    },
+  },
   server: { headers },
   preview: { headers },
 });

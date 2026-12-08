@@ -110,6 +110,7 @@ src/
   main.js               App entry: loads data, builds the world, wires everything up
   geo.js                Lon/lat <-> world projection helpers
   places.js             Curated cities, landmarks and state facts
+  cityspots.js          City Explorer tourist spots (loaded alongside the map data)
   share.js              Share-link (URL hash) parsing and formatting
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
@@ -136,7 +137,7 @@ To report a vulnerability, follow [SECURITY.md](SECURITY.md) rather than opening
 
 - State and UT boundaries and the India outline: [DataMeet](https://github.com/datameet/maps) – [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Rivers and neighbouring countries: [Natural Earth](https://www.naturalearthdata.com) (India point-of-view edition) – public domain.
-- Cities, landmarks and state facts: curated by hand in `src/places.js`. Populations are Census of India 2011 figures.
+- Cities, landmarks and state facts: curated by hand in `src/places.js` and `src/cityspots.js`. Populations are Census of India 2011 figures.
 - Font: [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano – [SIL Open Font License 1.1](public/fonts/OFL.txt). Shipped as WOFF2, converted from the original TrueType file with every glyph kept.
 - Rendering: [Three.js](https://threejs.org) (MIT). Build tooling: [Vite](https://vite.dev), [mapshaper](https://github.com/mbloch/mapshaper), [Biome](https://biomejs.dev) and [Vitest](https://vitest.dev).
 

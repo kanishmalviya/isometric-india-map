@@ -6,7 +6,7 @@ Thanks for your interest in improving IndiaScape! Bug reports, ideas, new landma
 
 - **Report a bug:** open an [issue](https://github.com/kanishmalviya/isometric-india-map/issues) with the steps to reproduce, what you expected, what happened, and your browser, OS and device. A screenshot, the share link (🔗 button) and any console errors help a lot.
 - **Suggest a feature:** open an issue that describes the idea and why it would be fun or useful. For big changes, please discuss them in an issue before you start coding.
-- **Fix data:** wrong city facts, landmark positions or state info live in `src/places.js`.
+- **Fix data:** wrong city facts, landmark positions or state info live in `src/places.js`; City Explorer spots live in `src/cityspots.js`.
 - **Send a pull request:** see below.
 
 ## Development setup
@@ -42,12 +42,12 @@ See the [Project structure](README.md#project-structure) section of the README, 
 - `src/world/` builds the 3D world: terrain, biomes, models, props and moving life.
 - `src/ui/` holds the HUD, minimap and labels.
 - `src/camera/controls.js` handles all input: mouse, touch, keyboard and fly-to.
-- `src/places.js` holds the curated cities, landmarks and state facts.
+- `src/places.js` holds the curated cities, landmarks and state facts; `src/cityspots.js` holds the City Explorer spots.
 
 ## Coding guidelines
 
 - **Plain JavaScript (ES modules)** with Three.js. There is no framework, and no TypeScript.
-- [Biome](https://biomejs.dev) enforces the style: 2-space indentation, single quotes, semicolons and sorted imports. Run `npm run fmt` instead of formatting by hand. `src/places.js`, CSS, HTML and Markdown are laid out by hand and excluded from the formatter. Otherwise, prefer `const`/`let` and small focused functions.
+- [Biome](https://biomejs.dev) enforces the style: 2-space indentation, single quotes, semicolons and sorted imports. Run `npm run fmt` instead of formatting by hand. `src/places.js`, `src/cityspots.js`, CSS, HTML and Markdown are laid out by hand and excluded from the formatter. Otherwise, prefer `const`/`let` and small focused functions.
 - Comment only where the code needs explaining (for example, the maths behind a projection or a gesture).
 - **Never insert untrusted text with `innerHTML`.** Place names and other data come from external datasets and the URL. Use `textContent`, or the `esc()` helper in `src/ui/ui.js`.
 - **Keep it fast.** Merge geometries and reuse materials, avoid per-frame allocations, and respect lite mode (`src/perf.js`) for anything expensive, such as particles, shadows or extra animated objects. For changes to loading or rendering, run `npm run bench -- --label before` on `main`, then `npm run bench -- --label after --compare bench-out/before.json` on your branch.

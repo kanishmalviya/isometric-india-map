@@ -7,7 +7,6 @@ import { toLonLat, topoFeatures, toWorld } from './geo.js';
 import { createPassport } from './passport.js';
 import { createPerf } from './perf.js';
 import * as places from './places.js';
-import { makePostcard } from './postcard.js';
 import { applyView, encodeView, parseView, slug } from './share.js';
 import { spotCategory } from './spots.js';
 import { Labels } from './ui/labels.js';
@@ -33,7 +32,8 @@ async function loadData() {
 }
 
 async function main() {
-  const data = await loadData();
+  // City Explorer data is a separate chunk; it downloads while the map data does.
+  const [data, { CITY_SPOTS }] = await Promise.all([loadData(), import('./cityspots.js')]);
   const host = document.getElementById('scene');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -177,7 +177,7 @@ async function main() {
     cloud,
     onPassportChange: () => syncStampMarks(),
     cityMode,
-    spotCount: (entry) => (entry?.kind === 'city' ? spotsFor(places.CITY_SPOTS, entry.data.name).length : 0),
+    spotCount: (entry) => (entry?.kind === 'city' ? spotsFor(CITY_SPOTS, entry.data.name).length : 0),
     onVisit: (entry) => enterCity(entry),
     onExitCity: () => exitCity(true),
     onSpotFilter: (kind) => cityMode.setFilter(kind),
@@ -294,7 +294,7 @@ async function main() {
   let cityArrived = false;
   let restoreZoomCap = false;
   function enterCity(entry, { fly = true } = {}) {
-    const spots = spotsFor(places.CITY_SPOTS, entry?.data.name);
+    const spots = spotsFor(CITY_SPOTS, entry?.data.name);
     if (entry?.kind !== 'city' || !spots.length) return false;
     if (cityMode.active()) cityMode.exit();
     cityMode.enter(entry, spots);
@@ -488,6 +488,7 @@ async function main() {
     try {
       const [lon, lat] = toLonLat(controls.target.x, controls.target.z);
       const name = selected?.data.name ?? 'India';
+      const { makePostcard } = await import('./postcard.js');
       const blob = await makePostcard({
         renderer,
         scene,

@@ -23,6 +23,9 @@ Added, Changed, Removed, Fixed and Contributors.
 - The game font downloads a quarter faster.
 - The map data and font start downloading straight away, alongside the code,
   instead of waiting for it.
+- Less code to download before the map starts: City Explorer spots and the
+  postcard maker load separately, and the 3D engine stays cached between
+  updates.
 
 ## v1.0.3 - 2026-12-07
 

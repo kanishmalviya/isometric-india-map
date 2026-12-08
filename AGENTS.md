@@ -54,6 +54,7 @@ src/
   main.js               Entry: loads data, builds the world, runs the frame loop
   geo.js                Projection (lon/lat <-> world), polygons, RNG, noise
   places.js             Curated cities, landmarks and state facts (hand-formatted data)
+  cityspots.js          City Explorer tourist spots (hand-formatted, loaded as its own chunk)
   share.js              Share-link hash encode/parse/apply
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
@@ -73,7 +74,7 @@ src/
 
 Biome enforces formatting (2 spaces, single quotes, semicolons, trailing
 commas, 120 columns) and import order. Run `npm run fmt` rather than formatting
-by hand. `src/places.js`, CSS, HTML and Markdown are excluded from the
+by hand. `src/places.js`, `src/cityspots.js`, CSS, HTML and Markdown are excluded from the
 formatter because they are laid out by hand.
 
 ### Modules
