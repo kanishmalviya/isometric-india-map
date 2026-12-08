@@ -380,9 +380,8 @@ async function main() {
       return group.children[hitModel.batchId].userData.entry;
     }
     if (life.group.visible) {
-      const hitIsle = raycaster.intersectObjects(life.isleMeshes, false)[0];
-      if (hitIsle)
-        return entries.find((e) => e.kind === 'state' && e.data.name === hitIsle.object.userData.isleState) ?? null;
+      const isle = life.isleOnRay(raycaster);
+      if (isle) return entries.find((e) => e.kind === 'state' && e.data.name === isle) ?? null;
     }
     return terrain.stateOnRay(raycaster.ray)?.entry ?? null;
   }

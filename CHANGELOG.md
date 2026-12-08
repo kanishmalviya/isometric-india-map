@@ -35,6 +35,8 @@ Added, Changed, Removed, Fixed and Contributors.
   lowers its resolution a little at a time before falling back to lite mode.
 - Smoother panning and zooming: all states and neighbouring countries are
   drawn in two batches instead of a hundred separate pieces.
+- Islands and lighthouses are drawn in a handful of batches too, so the whole
+  map now takes about a tenth of the drawing work it used to.
 - Moving the mouse over the map no longer slows it down: finding the state
   under the pointer is now hundreds of times quicker.
 

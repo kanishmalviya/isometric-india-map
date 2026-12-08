@@ -225,8 +225,7 @@ function wingGeometry() {
   return g;
 }
 
-function lighthouseModel() {
-  const g = new THREE.Group();
+function lighthouseGeometry() {
   const parts = [];
   for (let i = 0; i < 4; i++) {
     const seg = new THREE.CylinderGeometry(0.3 - i * 0.04 - 0.04, 0.3 - i * 0.04, 0.45, 8);
@@ -238,17 +237,7 @@ function lighthouseModel() {
   const roof = new THREE.ConeGeometry(0.22, 0.3, 8);
   roof.translate(0, 2.35, 0);
   parts.push(colored(base, '#8d8a84'), colored(roof, '#d8382b'));
-  g.add(
-    new THREE.Mesh(mergeGeometries(parts), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })),
-  );
-  const lamp = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.17, 0.17, 0.3, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffe58a }),
-  );
-  lamp.position.y = 2.05;
-  g.add(lamp);
-  g.traverse((o) => (o.castShadow = true));
-  return { group: g, lamp };
+  return mergeGeometries(parts);
 }
 
 function beamGeometry() {
@@ -269,7 +258,15 @@ function lagoonMaterial(shared) {
     uniforms: { uTime: shared.uTime, uNight: shared.uNight },
     transparent: true,
     depthWrite: false,
-    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    vertexShader: `varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec4 p = vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p;
+        #endif
+        gl_Position = projectionMatrix * modelViewMatrix * p;
+      }`,
     fragmentShader: `uniform float uTime; uniform float uNight; varying vec2 vUv;
       void main() {
         float r = length(vUv - 0.5) * 2.0;
@@ -474,21 +471,27 @@ export function buildLife(scene, terrain) {
     new THREE.Float32BufferAttribute([1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], 3),
   );
   beamMat.vertexColors = true;
-  const lighthouses = LIGHTHOUSES.map(([name, lon, lat], i) => {
+  // One instanced mesh each for towers, lamps and beams; update() places them every frame.
+  const lighthouses = LIGHTHOUSES.map(([, lon, lat], i) => {
     const [lo, la, h] = findLand(lon, lat);
     const [x, z] = toWorld(lo, la);
-    const { group: model, lamp } = lighthouseModel();
-    const holder = new THREE.Group();
-    holder.position.set(x, h, z);
-    holder.add(model);
-    const beam = new THREE.Mesh(beamGeo, beamMat);
-    beam.position.y = 2.05;
-    beam.renderOrder = 5;
-    holder.add(beam);
-    holder.userData = { name, beam, lamp, phase: i * 1.3 };
-    group.add(holder);
-    return holder;
+    return { x, y: h, z, phase: i * 1.3 };
   });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe58a });
+  const towerMesh = new THREE.InstancedMesh(
+    lighthouseGeometry(),
+    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    lighthouses.length,
+  );
+  const lampMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.17, 0.3, 8), lampMat, lighthouses.length);
+  const beamMesh = new THREE.InstancedMesh(beamGeo, beamMat, lighthouses.length);
+  beamMesh.renderOrder = 5;
+  towerMesh.castShadow = lampMesh.castShadow = true;
+  // Their size follows the zoom, so a bounding sphere computed once would cull them wrongly.
+  for (const m of [towerMesh, lampMesh, beamMesh]) {
+    m.frustumCulled = false;
+    group.add(m);
+  }
 
   // ---------- islands ----------
   const isles = new THREE.Group();
@@ -505,29 +508,35 @@ export function buildLife(scene, terrain) {
     return mergeGeometries([colored(trunk, '#8a5a32'), colored(crown, '#2f9e44')]);
   })();
   const cayMat = new THREE.MeshLambertMaterial({ color: 0xf3dfa2, flatShading: true });
-  const isleMeshes = [];
-  for (const [state, lon, lat] of ISLES) {
+  const lagoons = new THREE.InstancedMesh(lagoonGeo, lagoonMat, ISLES.length);
+  const cays = new THREE.InstancedMesh(cayGeo, cayMat, ISLES.length);
+  const palms = new THREE.InstancedMesh(palm, vcMat, ISLES.length * 2);
+  cays.castShadow = cays.receiveShadow = palms.castShadow = true;
+  const isleStates = [];
+  const place = (mesh, i, x, y, z, rotY = 0) => {
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(0, rotY, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  };
+  ISLES.forEach(([state, lon, lat], i) => {
     const [x, z] = toWorld(lon, lat);
-    const h = terrain.heightAt(lon, lat);
-    const lagoon = new THREE.Mesh(lagoonGeo, lagoonMat);
-    lagoon.position.set(x, 0.03, z);
-    lagoon.renderOrder = 0;
-    isles.add(lagoon);
-    const cay = new THREE.Mesh(cayGeo, cayMat);
-    cay.position.set(x, Math.max(0, h - 0.3), z);
-    cay.castShadow = cay.receiveShadow = true;
-    cay.userData.isleState = state;
-    isles.add(cay);
-    isleMeshes.push(cay);
+    const y = Math.max(0, terrain.heightAt(lon, lat) - 0.3);
+    place(lagoons, i, x, 0.03, z);
+    place(cays, i, x, y, z);
+    isleStates.push(state);
     for (let k = 0; k < 2; k++) {
-      const p = new THREE.Mesh(palm, vcMat);
-      p.position.set(x + (k ? 0.22 : -0.18), cay.position.y + 0.33, z + (k ? -0.1 : 0.15));
-      p.rotation.y = r() * 6.28;
-      p.castShadow = true;
-      isles.add(p);
+      place(palms, i * 2 + k, x + (k ? 0.22 : -0.18), y + 0.33, z + (k ? -0.1 : 0.15), r() * 6.28);
     }
-  }
+  });
+  isles.add(lagoons, cays, palms);
   group.add(isles);
+  // The state whose island the ray hits first, or null.
+  const isleOnRay = (raycaster) => {
+    const hit = raycaster.intersectObject(cays, false)[0];
+    return hit ? isleStates[hit.instanceId] : null;
+  };
 
   let activeFlocks = flocks;
   function setLite(on) {
@@ -639,11 +648,25 @@ export function buildLife(scene, terrain) {
     engineMesh.instanceMatrix.needsUpdate = coachMesh.instanceMatrix.needsUpdate = true;
 
     beamMat.opacity = 0.12 + night * 0.5;
-    for (const lh of lighthouses) {
-      lh.scale.setScalar(zs * 0.8);
-      lh.userData.beam.rotation.y = t * 1.2 + lh.userData.phase;
-      lh.userData.lamp.material.color.setRGB(1, 0.85 + night * 0.15, 0.45 + night * 0.3);
-    }
+    lampMat.color.setRGB(1, 0.85 + night * 0.15, 0.45 + night * 0.3);
+    const ls = zs * 0.8;
+    lighthouses.forEach((lh, i) => {
+      dummy.position.set(lh.x, lh.y, lh.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(ls);
+      dummy.updateMatrix();
+      towerMesh.setMatrixAt(i, dummy.matrix);
+      dummy.position.y = lh.y + 2.05 * ls;
+      dummy.updateMatrix();
+      lampMesh.setMatrixAt(i, dummy.matrix);
+      dummy.rotation.y = t * 1.2 + lh.phase;
+      dummy.updateMatrix();
+      beamMesh.setMatrixAt(i, dummy.matrix);
+    });
+    towerMesh.instanceMatrix.needsUpdate =
+      lampMesh.instanceMatrix.needsUpdate =
+      beamMesh.instanceMatrix.needsUpdate =
+        true;
   }
 
   return {
@@ -651,9 +674,8 @@ export function buildLife(scene, terrain) {
     boats,
     birds: birdMesh,
     railways,
-    lighthouses,
     isles,
-    isleMeshes,
+    isleOnRay,
     counts: { ships: ships.length, dhows: dhows.length, birds: birdCount, trains: trains.length },
     update,
     setLite,
