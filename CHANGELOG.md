@@ -9,6 +9,11 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+### Changed
+
+- The map is ready to explore sooner: building the world takes about half
+  as long, with the same mountains, forests and towns in the same places.
+
 ## v1.0.3 - 2026-12-07
 
 ### Added

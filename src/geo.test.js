@@ -101,6 +101,45 @@ describe('RegionIndex', () => {
     expect(index.find(32, 2)).toBe('east');
     expect(index.find(25, 5)).toBeNull();
   });
+
+  test('gives the same answer as testing every polygon in order', () => {
+    const wobbly = (cx, cy, r, n, seed) => {
+      const rand = rng(seed);
+      const ring = Array.from({ length: n }, (_, k) => {
+        const a = (k / n) * Math.PI * 2;
+        const d = r * (0.6 + rand() * 0.5);
+        return [cx + Math.cos(a) * d, cy + Math.sin(a) * d];
+      });
+      return [...ring, ring[0]];
+    };
+    const regions = [
+      ['donut', [[wobbly(0, 0, 3, 40, 1), wobbly(0, 0, 1, 12, 2).reverse()]]],
+      ['overlap', [[wobbly(2, 1, 2, 30, 3)]]],
+      ['islands', [[square(5, 5, 0.5)], [wobbly(-4, 4, 1.2, 25, 4)]]],
+    ];
+    const index = new RegionIndex({ cell: 0.25 });
+    for (const [name, polys] of regions) index.add(polys, name);
+    const brute = (x, y) => regions.find(([, polys]) => polys.some((p) => polygonContains(p, x, y)))?.[0] ?? null;
+
+    const rand = rng(99);
+    let inside = 0;
+    for (let i = 0; i < 20000; i++) {
+      const x = -7 + rand() * 14,
+        y = -7 + rand() * 14;
+      const want = brute(x, y);
+      if (want) inside++;
+      expect(index.find(x, y)).toBe(want);
+    }
+    expect(inside).toBeGreaterThan(2000);
+  });
+
+  test('rebuilds after more regions are added', () => {
+    const index = new RegionIndex();
+    index.add([[square(0, 0, 1)]], 'a');
+    expect(index.find(5, 5)).toBeNull();
+    index.add([[square(4, 4, 2)]], 'b');
+    expect(index.find(5, 5)).toBe('b');
+  });
 });
 
 describe('rng', () => {
