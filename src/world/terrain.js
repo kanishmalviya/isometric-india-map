@@ -251,7 +251,7 @@ function boxBlur(src, w, h, r) {
 function makeLandMask(polyLists, bounds, size = 1024) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, size, size);
   ctx.fillStyle = '#fff';
@@ -303,7 +303,7 @@ function makeFocusField(focusPolys, landPolys, size = 384) {
   const raster = (polyLists) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.fillStyle = '#fff';
     for (const polys of polyLists) {
       for (const poly of polys) {
