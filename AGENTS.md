@@ -25,7 +25,7 @@ npm run dev            # Vite dev server on http://127.0.0.1:5173
 npm run preview        # serve the production build
 
 # Quality — run before every commit
-npm run verify         # check + test + build, the same gates CI runs
+npm run verify         # check + test + build + size budget, the same gates CI runs
 npm run check          # Biome lint + format + import order (read-only)
 npm run fmt            # apply formatting
 npm run lint           # lint only
@@ -36,25 +36,34 @@ npx vitest run src/share.test.js -t "round-trip"   # a single test
 # Build and data
 npm run build          # production build -> dist/
 npm run data           # re-download sources into raw/ and regenerate public/data/
+
+# Performance
+npm run size           # gzip sizes of dist/ against size-budget.json (after a build)
+npm run bench          # load dist/ in headless Edge: startup, draw calls, fps, screenshots
+npm run bench -- --label after --compare bench-out/before.json   # compare two runs
 ```
 
 ## Directory Structure
 
 ```
 index.html              HUD markup: buttons, panels, minimap, cards
-public/data/            Generated GeoJSON (committed; rebuilt by `npm run data`)
+public/data/            Generated TopoJSON map.topo.json (committed; rebuilt by `npm run data`)
 public/fonts/           Lilita One + its OFL licence
 scripts/build-data.mjs  Downloads pinned sources and simplifies them
+scripts/sw-plugin.mjs   Writes dist/sw.js (precache list + content-hash version)
 src/
   main.js               Entry: loads data, builds the world, runs the frame loop
+  sw.js                 Service worker template, stamped at build time
   geo.js                Projection (lon/lat <-> world), polygons, RNG, noise
   places.js             Curated cities, landmarks and state facts (hand-formatted data)
+  cityspots.js          City Explorer tourist spots (hand-formatted, loaded as its own chunk)
   share.js              Share-link hash encode/parse/apply
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
   cloud.js              Optional passport sync (Google sign-in, Drive app-data)
   layers.js             Map layer list, presets and saved layer choices
   perf.js               Lite mode and frame-rate watchdog
+  loader.js             Loading screen progress
   style.css             All HUD styles and responsive layout
   audio/sound.js        Procedural Web Audio music, ambience and effects
   camera/controls.js    Pan, zoom, rotate, touch gestures, fly-to
@@ -68,7 +77,7 @@ src/
 
 Biome enforces formatting (2 spaces, single quotes, semicolons, trailing
 commas, 120 columns) and import order. Run `npm run fmt` rather than formatting
-by hand. `src/places.js`, CSS, HTML and Markdown are excluded from the
+by hand. `src/places.js`, `src/cityspots.js`, CSS, HTML and Markdown are excluded from the
 formatter because they are laid out by hand.
 
 ### Modules
@@ -135,7 +144,7 @@ every load. Audio is the exception: musical variation is meant to differ.
   the URL; use `textContent` or the `esc()` helper in `src/ui/ui.js`.
 - Use `Math.random()` for world generation → use `rng(seed)`
 - Add a runtime dependency without an issue discussing it first
-- Edit `public/data/*.json` by hand → change `scripts/build-data.mjs` and run `npm run data`
+- Edit `public/data/map.topo.json` by hand → change `scripts/build-data.mjs` and run `npm run data`
 - Change boundary data except by updating to a newer version of a documented source
 - Commit `raw/`, `dist/`, `node_modules/`, `.env` files or secrets
 - Ship audio files; sound is generated in `src/audio/sound.js`

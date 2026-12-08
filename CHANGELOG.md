@@ -9,6 +9,55 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+### Changed
+
+- The ground colours are painted in the background while the map downloads,
+  so the map is ready to explore sooner.
+- The map is ready to explore sooner: building the world takes about a
+  quarter of the time it did, with the same mountains, forests and towns in
+  the same places.
+- No more stutter when the map first appears: shaders are prepared while the
+  loading screen is still showing.
+- The map appears sooner: mountains and trees now grow in just after it
+  shows, instead of holding up the loading screen.
+- The map data downloads about 70% faster: borders, coast and rivers now come
+  as one compact file instead of four large ones.
+- The game font downloads a quarter faster.
+- The map data and font start downloading straight away, alongside the code,
+  instead of waiting for it.
+- Less code to download before the map starts: City Explorer spots and the
+  postcard maker load separately, and the 3D engine stays cached between
+  updates.
+- Lighter on the graphics card while you look around: shadows are redrawn
+  only as often as they change.
+- Uses less battery when left alone: after a few seconds without input the
+  map draws at half the frame rate, and goes back to full speed as soon as you
+  touch it.
+- Smoother on phones and sharp screens: if the frame rate drops, the map
+  lowers its resolution a little at a time before falling back to lite mode.
+- Smoother panning and zooming: all states and neighbouring countries are
+  drawn in two batches instead of a hundred separate pieces.
+- Islands and lighthouses are drawn in a handful of batches too, so the whole
+  map now takes about a tenth of the drawing work it used to.
+- Moving the mouse over the map no longer slows it down: finding the state
+  under the pointer is now hundreds of times quicker.
+
+### Added
+
+- With your system's reduce-motion setting on, the camera jumps straight to
+  a place instead of flying there.
+- Lite mode switches on by itself when your browser's data saver is on.
+- Lite mode switches on by itself when the browser draws without a real
+  graphics card (software rendering).
+- The loading screen shows how far along it is: an outline of India fills up
+  with a progress bar as the map downloads and the world is built.
+- A shaky connection no longer leaves the loading screen stuck: the map data
+  download is tried again if it fails or stalls, and if it still cannot load
+  a Try again button appears (it also retries by itself when you come back
+  online).
+- IndiaScape works offline and opens instantly on return visits: after the
+  first load, its files are kept in your browser.
+
 ## v1.0.3 - 2026-12-07
 
 ### Added

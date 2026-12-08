@@ -3,11 +3,11 @@ import { createSound } from './audio/sound.js';
 import { MapControls } from './camera/controls.js';
 import { CITY_MAX_ZOOM, createCityMode, fitView, shouldExit, spotsFor } from './citymode.js';
 import { createCloudSync } from './cloud.js';
-import { toLonLat, toWorld } from './geo.js';
+import { toLonLat, topoFeatures, toWorld } from './geo.js';
+import { createLoader, fetchText } from './loader.js';
 import { createPassport } from './passport.js';
-import { createPerf } from './perf.js';
+import { createIdleThrottle, createPerf, createShadowScheduler } from './perf.js';
 import * as places from './places.js';
-import { makePostcard } from './postcard.js';
 import { applyView, encodeView, parseView, slug } from './share.js';
 import { spotCategory } from './spots.js';
 import { Labels } from './ui/labels.js';
@@ -15,30 +15,36 @@ import { setupUI } from './ui/ui.js';
 import { biome, mountainField } from './world/biome.js';
 import { buildEnvironment } from './world/environment.js';
 import { buildLife } from './world/life.js';
-import { cityModel, landmarkModel } from './world/models.js';
+import { batchModels, cityModel, landmarkModel } from './world/models.js';
 import { buildProps } from './world/props.js';
-import { buildTerrain } from './world/terrain.js';
+import { buildTerrain, paintBiomeAsync } from './world/terrain.js';
 
 const FRUSTUM_H = 300;
 const HOME = { x: 2, z: 0, zoom: 1 };
 const TIER_SCALE = { national: 1.35, capital: 1.05, major: 0.85 };
 const TIER_PRIORITY = { national: 90, capital: 70, major: 40 };
 
+const loader = createLoader(document.getElementById('loading'));
+// The ground colours take a while to paint and need nothing from the map data, so start them first.
+const biomePixels = paintBiomeAsync();
+const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
+
 async function loadData() {
+  const text = await fetchText('./data/map.topo.json', {
+    total: import.meta.env.MAP_BYTES,
+    onProgress: loader.downloading,
+  });
+  const topo = JSON.parse(text);
   const names = ['states', 'outline', 'rivers', 'neighbours'];
-  const res = await Promise.all(
-    names.map((n) =>
-      fetch(`./data/${n}.json`).then((r) => {
-        if (!r.ok) throw new Error(`Failed to load ${n}.json`);
-        return r.json();
-      }),
-    ),
-  );
-  return Object.fromEntries(names.map((n, i) => [n, res[i]]));
+  return Object.fromEntries(names.map((n) => [n, topoFeatures(topo, n)]));
 }
 
 async function main() {
-  const data = await loadData();
+  // City Explorer data is a separate chunk; it downloads while the map data does.
+  const [data, { CITY_SPOTS }] = await Promise.all([loadData(), import('./cityspots.js')]);
+  // Let the loading screen show the new step before the long synchronous build.
+  loader.step('Shaping the land…', 0);
+  await nextFrame();
   const host = document.getElementById('scene');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -47,6 +53,7 @@ async function main() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -71,6 +78,7 @@ async function main() {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1d6, 2.1);
   sun.castShadow = true;
+  const shadowNeedsUpdate = createShadowScheduler(sun);
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.02;
@@ -85,17 +93,19 @@ async function main() {
   scene.add(cityGroup, landmarkGroup);
   const entries = [];
   const reserved = [];
-  const pickables = [];
 
-  const placeModel = (group, mesh, lon, lat, scale, entry) => {
-    const holder = new THREE.Group();
+  // Each model is an empty holder carrying its transform; the frame loop copies holders into the batches.
+  const modelGeos = new Map([
+    [cityGroup, []],
+    [landmarkGroup, []],
+  ]);
+  const placeModel = (group, geometry, lon, lat, scale, entry) => {
+    const holder = new THREE.Object3D();
     const [x, z] = toWorld(lon, lat);
     holder.position.set(x, terrain.heightAt(lon, lat), z);
-    holder.add(mesh);
-    holder.userData = { baseScale: scale, bounce: 0, hover: 0 };
-    mesh.userData.entry = entry;
+    holder.userData = { baseScale: scale, bounce: 0, hover: 0, entry };
     group.add(holder);
-    pickables.push(mesh);
+    modelGeos.get(group).push(geometry);
     reserved.push([lon, lat]);
     return holder;
   };
@@ -120,6 +130,21 @@ async function main() {
     entry.holder.userData.cat = entry.cat;
     entries.push(entry);
   });
+  const cityBatch = batchModels(modelGeos.get(cityGroup));
+  const landmarkBatch = batchModels(modelGeos.get(landmarkGroup));
+  scene.add(cityBatch, landmarkBatch);
+  const syncBatch = (batch, group) => {
+    batch.visible = group.visible;
+    if (!group.visible) return;
+    group.children.forEach((h, i) => {
+      batch.setVisibleAt(i, h.visible);
+      if (!h.visible) return;
+      h.updateMatrix();
+      batch.setMatrixAt(i, h.matrix);
+    });
+  };
+  syncBatch(cityBatch, cityGroup);
+  syncBatch(landmarkBatch, landmarkGroup);
   for (const s of terrain.states) {
     const [x, z] = toWorld(s.label[0], s.label[1]);
     const area = s.feature.properties.areaKm ?? 0;
@@ -134,6 +159,8 @@ async function main() {
     entries.push(entry);
   }
 
+  loader.step('Filling the seas and skies…', 0.4);
+  await nextFrame();
   const props = buildProps(scene, terrain, reserved);
   const life = buildLife(scene, terrain);
   const env = buildEnvironment({ scene, sun, hemi, terrain, places });
@@ -182,7 +209,7 @@ async function main() {
     cloud,
     onPassportChange: () => syncStampMarks(),
     cityMode,
-    spotCount: (entry) => (entry?.kind === 'city' ? spotsFor(places.CITY_SPOTS, entry.data.name).length : 0),
+    spotCount: (entry) => (entry?.kind === 'city' ? spotsFor(CITY_SPOTS, entry.data.name).length : 0),
     onVisit: (entry) => enterCity(entry),
     onExitCity: () => exitCity(true),
     onSpotFilter: (kind) => cityMode.setFilter(kind),
@@ -286,9 +313,8 @@ async function main() {
       else if (entry.kind !== 'spot' && entry !== city) exitCity(false);
     }
     if (entry !== selected) sound.sfx(entry ? 'select' : 'deselect');
-    if (selected?.state) selected.state.top.userData.u.uSelect.value = 0;
     selected = entry;
-    if (entry?.state) entry.state.top.userData.u.uSelect.value = 1;
+    terrain.setSelected(entry?.state ?? null);
     if (entry?.holder) entry.holder.userData.bounce = 1;
     ui.showCard(entry);
     queueHash();
@@ -299,7 +325,7 @@ async function main() {
   let cityArrived = false;
   let restoreZoomCap = false;
   function enterCity(entry, { fly = true } = {}) {
-    const spots = spotsFor(places.CITY_SPOTS, entry?.data.name);
+    const spots = spotsFor(CITY_SPOTS, entry?.data.name);
     if (entry?.kind !== 'city' || !spots.length) return false;
     if (cityMode.active()) cityMode.exit();
     cityMode.enter(entry, spots);
@@ -348,7 +374,6 @@ async function main() {
   }
 
   const raycaster = new THREE.Raycaster();
-  const stateMeshes = terrain.states.map((s) => s.mesh);
   function pick(ndc) {
     raycaster.setFromCamera(ndc, camera);
     if (cityMode.active()) {
@@ -358,34 +383,47 @@ async function main() {
       while (o && !o.userData.entry) o = o.parent;
       return o ? o.userData.entry : null;
     }
+    // Batches skip hidden models when raycasting, so models hidden by zoom or a layer can't be picked.
     const targets = [];
-    if (cityGroup.visible) targets.push(...cityGroup.children.map((h) => h.children[0]));
-    // Raycasting ignores `visible`, so skip landmarks hidden by zoom or a tourist-spot layer.
-    if (landmarkGroup.visible) for (const h of landmarkGroup.children) if (h.visible) targets.push(h.children[0]);
+    if (cityGroup.visible) targets.push(cityBatch);
+    if (landmarkGroup.visible) targets.push(landmarkBatch);
     const hitModel = raycaster.intersectObjects(targets, false)[0];
-    if (hitModel) return hitModel.object.userData.entry;
-    if (life.group.visible) {
-      const hitIsle = raycaster.intersectObjects(life.isleMeshes, false)[0];
-      if (hitIsle)
-        return entries.find((e) => e.kind === 'state' && e.data.name === hitIsle.object.userData.isleState) ?? null;
+    if (hitModel) {
+      const group = hitModel.object === cityBatch ? cityGroup : landmarkGroup;
+      return group.children[hitModel.batchId].userData.entry;
     }
-    const hitState = raycaster.intersectObjects(stateMeshes, false)[0];
-    return hitState ? hitState.object.userData.state.entry : null;
+    if (life.group.visible) {
+      const isle = life.isleOnRay(raycaster);
+      if (isle) return entries.find((e) => e.kind === 'state' && e.data.name === isle) ?? null;
+    }
+    return terrain.stateOnRay(raycaster.ray)?.entry ?? null;
   }
   function setHover(entry, ev) {
     if (hovered === entry) {
       if (entry && ev) ui.tooltip(entry.data.name, ev.clientX, ev.clientY);
       return;
     }
-    if (hovered?.state) hovered.state.top.userData.u.uHover.value = 0;
     if (hovered?.holder) hovered.holder.userData.hover = 0;
     hovered = entry;
-    if (entry?.state) entry.state.top.userData.u.uHover.value = 1;
+    terrain.setHover(entry?.state ?? null);
     if (entry?.holder) entry.holder.userData.hover = 1;
     host.classList.toggle('pointer', !!entry);
     ui.tooltip(entry && ev ? entry.data.name : null, ev?.clientX, ev?.clientY);
   }
-  controls.on('hover', (ndc, ev) => setHover(ndc ? labels.hit(ev.clientX, ev.clientY) || pick(ndc) : null, ev));
+  // A mouse can report moves many times per frame; only the latest one is picked, once per frame.
+  let hoverNdc = null;
+  let hoverEv = null;
+  let hoverPending = false;
+  controls.on('hover', (ndc, ev) => {
+    hoverNdc = ndc;
+    hoverEv = ev;
+    hoverPending = true;
+  });
+  function flushHover() {
+    if (!hoverPending) return;
+    hoverPending = false;
+    setHover(hoverNdc ? labels.hit(hoverEv.clientX, hoverEv.clientY) || pick(hoverNdc) : null, hoverEv);
+  }
   controls.on('click', (ndc, ev) => {
     const e = labels.hit(ev.clientX, ev.clientY) || pick(ndc);
     if (!e && cityMode.active()) return;
@@ -493,6 +531,7 @@ async function main() {
     try {
       const [lon, lat] = toLonLat(controls.target.x, controls.target.z);
       const name = selected?.data.name ?? 'India';
+      const { makePostcard } = await import('./postcard.js');
       const blob = await makePostcard({
         renderer,
         scene,
@@ -537,13 +576,29 @@ async function main() {
 
   // ---------- loop ----------
   const timer = new THREE.Timer();
+  const idle = createIdleThrottle();
+  const poke = () => idle.poke(performance.now());
+  for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) {
+    window.addEventListener(type, poke, { passive: true, capture: true });
+  }
+  let lastHour = -1;
   function frame() {
+    const now = performance.now();
+    // A flight or a moving sun counts as activity.
+    if (controls.flight || env.env.hour !== lastHour) idle.poke(now);
+    lastHour = env.env.hour;
+    if (!idle.shouldRender(now)) {
+      requestAnimationFrame(frame);
+      return;
+    }
     timer.update();
     const rawDt = timer.getDelta();
-    perf.tick(rawDt);
+    // Throttled frames would look like a slow device to the lite-mode watchdog.
+    if (!idle.state.idle) perf.tick(rawDt);
     const dt = Math.min(0.05, rawDt);
     const t = timer.getElapsed();
     controls.update(dt);
+    flushHover();
     const vw = controls.viewWidth();
 
     // Models keep a readable size when zoomed out, and settle to true size when zoomed in.
@@ -565,10 +620,13 @@ async function main() {
     const rise = perf.state.lite ? 0 : 1 - THREE.MathUtils.smoothstep(vw, 120, 210);
     props.farMountains.visible = rise > 0.01;
     props.farMountains.scale.y = Math.max(0.01, rise);
+    props.update(dt);
     for (const h of cityGroup.children) {
-      const tier = h.children[0].userData.entry.data.tier;
+      const tier = h.userData.entry.data.tier;
       h.visible = tier !== 'major' || vw < 200;
     }
+    syncBatch(cityBatch, cityGroup);
+    syncBatch(landmarkBatch, landmarkGroup);
 
     if (cityMode.active()) {
       if (!controls.flight) cityArrived = true;
@@ -625,12 +683,31 @@ async function main() {
     }
     labels.update(vw, ui.layers);
     ui.drawMinimap();
+    // Idle frames are already throttled, so they redraw shadows every time.
+    renderer.shadowMap.needsUpdate = shadowNeedsUpdate(idle.state.idle ? 1 : 2);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
   openHash(false);
+  terrain.setBiome(await biomePixels);
+  loader.step('Painting…', 0.7);
+  // Compile every shader (in parallel where the browser can) and draw a first frame, shadow map
+  // included, while the loader still covers the map, so the first visible frame does not stall.
+  await renderer.compileAsync(scene, camera);
+  frame();
+  loader.step('Ready!', 1);
+  await nextFrame();
   document.getElementById('loading').classList.add('done');
+  // Mountains and trees are generated once the map is up, then grow in.
+  const worldReady = props.build().then(async (root) => {
+    await renderer.compileAsync(root, camera, scene);
+    props.show();
+  });
+  // Keep a copy of the app for offline play and instant return visits. Registered once the world is
+  // built so the downloads never compete with the first load.
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    worldReady.then(() => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
 
   // Handy for debugging in the console.
   window.__map = {
@@ -649,6 +726,7 @@ async function main() {
     labels,
     ui,
     postcard,
+    worldReady,
     get selected() {
       return selected;
     },
@@ -660,10 +738,17 @@ main().catch((err) => {
   const box = document.querySelector('#loading .loading-box');
   if (box) {
     const title = document.createElement('div');
-    title.textContent = '⚠️ Could not build the map';
+    title.textContent = navigator.onLine === false ? '📡 You seem to be offline' : '⚠️ Could not build the map';
     const msg = document.createElement('small');
     msg.style.font = '14px sans-serif';
     msg.textContent = String(err.message || err);
-    box.replaceChildren(title, msg);
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn btn-gold loading-retry';
+    retry.textContent = 'Try again';
+    retry.addEventListener('click', () => location.reload());
+    box.replaceChildren(title, msg, retry);
+    retry.focus();
+    if (navigator.onLine === false) addEventListener('online', () => location.reload(), { once: true });
   }
 });

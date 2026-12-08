@@ -119,8 +119,63 @@ class Scatter {
   }
 }
 
-// Mountains and vegetation, avoiding the spots reserved for cities/landmarks.
+// Mountains and vegetation, avoiding the spots reserved for cities/landmarks. They are generated
+// after the map first appears: `build()` works in short slices so frames keep flowing, then `show()`
+// adds them to the scene and grows them out of the ground.
 export function buildProps(scene, terrain, reserved) {
+  const root = new THREE.Group();
+  const mountains = new THREE.Group();
+  // Far peaks are a zoomed-in detail; when zoomed out the relief shading carries the ranges.
+  const farMountains = new THREE.Group();
+  const trees = new THREE.Group();
+  mountains.add(farMountains);
+  root.add(mountains, trees);
+  let lite = false;
+  let grow = -1;
+
+  function setLite(on) {
+    lite = on;
+    trees.traverse((o) => {
+      if (o.isMesh) o.castShadow = !on;
+    });
+  }
+
+  // Runs the generator in slices of about `sliceMs`, yielding to the browser in between.
+  function build(sliceMs = 8) {
+    const steps = generate(terrain, reserved, { mountains, farMountains, trees });
+    return new Promise((resolve) => {
+      const pump = () => {
+        const end = performance.now() + sliceMs;
+        while (performance.now() < end) {
+          if (steps.next().done) {
+            setLite(lite);
+            resolve(root);
+            return;
+          }
+        }
+        setTimeout(pump, 0);
+      };
+      pump();
+    });
+  }
+
+  function show() {
+    scene.add(root);
+    grow = 0;
+  }
+
+  function update(dt) {
+    if (grow < 0 || grow >= 1) return;
+    grow = Math.min(1, grow + dt / 0.8);
+    const s = Math.max(0.01, grow * grow * (3 - 2 * grow));
+    mountains.scale.y = trees.scale.y = s;
+  }
+  mountains.scale.y = trees.scale.y = 0.01;
+
+  return { root, mountains, trees, farMountains, build, show, update, setLite };
+}
+
+function* generate(terrain, reserved, { mountains, farMountains, trees }) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const r = rng(2024);
   const nearReserved = (lon, lat, d) => reserved.some(([a, b]) => Math.abs(a - lon) < d && Math.abs(b - lat) < d);
@@ -175,8 +230,10 @@ export function buildProps(scene, terrain, reserved) {
       const [x, z] = toWorld(jl, jt);
       cands.push({ x, z, s, kind, base: state ? state.height : 0.5 });
     }
+    yield;
   }
   cands.sort((a, b) => b.s - a.s);
+  yield;
 
   // Spatial hash keeps peaks from stacking on top of each other.
   const CELL = 4;
@@ -247,8 +304,10 @@ export function buildProps(scene, terrain, reserved) {
       const [x, z] = toWorld(jl, jt);
       far.push({ x, z, s, kind });
     }
+    yield;
   }
   far.sort((a, b) => b.s - a.s);
+  yield;
   for (const c of far) {
     if (!fits(c)) continue;
     const k = key(Math.floor(c.x / CELL), Math.floor(c.z / CELL));
@@ -291,16 +350,10 @@ export function buildProps(scene, terrain, reserved) {
       else if (coastal && r() < 0.45) palm.add(x, y, z, s, s, r() * 6, tint);
       else broad.add(x, y, z, s, s, r() * 6, tint);
     }
+    yield;
   }
 
-  const mountains = new THREE.Group();
-  // Far peaks are a zoomed-in detail; when zoomed out the relief shading carries the ranges.
-  const farMountains = new THREE.Group();
   farMountains.add(farSnow.done(), farRock.done(), farHills.done());
-  mountains.add(snowPeaks.done(), twinPeaks.done(), rockPeaks.done(), hills.done(), farMountains);
-
-  const trees = new THREE.Group();
+  mountains.add(snowPeaks.done(), twinPeaks.done(), rockPeaks.done(), hills.done());
   trees.add(pine.done(), broad.done(), palm.done(), cactus.done());
-  scene.add(mountains, trees);
-  return { mountains, trees, farMountains };
 }

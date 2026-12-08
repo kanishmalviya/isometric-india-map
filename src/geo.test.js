@@ -5,11 +5,13 @@ import {
   LAT0,
   LON0,
   linesOf,
+  noise2,
   polygonContains,
   polygonsOf,
   RegionIndex,
   rng,
   toLonLat,
+  topoFeatures,
   toWorld,
 } from './geo.js';
 
@@ -77,6 +79,107 @@ describe('GeoJSON helpers', () => {
   });
 });
 
+describe('topoFeatures', () => {
+  // Two arcs on a 0.0005° grid, delta-encoded: arc 0 runs (0,0)->(1,0)->(1,1), arc 1 runs (1,1)->(0,1)->(0,0).
+  const topology = {
+    type: 'Topology',
+    transform: { scale: [0.0005, 0.0005], translate: [70, 10] },
+    arcs: [
+      [
+        [0, 0],
+        [2000, 0],
+        [0, 2000],
+      ],
+      [
+        [2000, 2000],
+        [-2000, 0],
+        [0, -2000],
+      ],
+    ],
+    objects: {
+      land: {
+        type: 'GeometryCollection',
+        geometries: [
+          { type: 'Polygon', arcs: [[0, 1]], properties: { name: 'A' } },
+          { type: 'MultiPolygon', arcs: [[[~1, ~0]]] },
+          { type: null },
+        ],
+      },
+      rivers: {
+        type: 'GeometryCollection',
+        geometries: [
+          { type: 'LineString', arcs: [0], properties: { name: 'R' } },
+          { type: 'MultiLineString', arcs: [[~0], [1]] },
+        ],
+      },
+    },
+  };
+
+  test('decodes quantized arcs into exact decimal coordinates', () => {
+    const [river] = topoFeatures(topology, 'rivers').features;
+    expect(river.properties).toEqual({ name: 'R' });
+    expect(river.geometry).toEqual({
+      type: 'LineString',
+      coordinates: [
+        [70, 10],
+        [71, 10],
+        [71, 11],
+      ],
+    });
+    const t = { ...topology, transform: { scale: [0.0005, 0.0005], translate: [0, 0] }, arcs: [[[1, 3]]] };
+    t.objects = { p: { type: 'LineString', arcs: [0] } };
+    expect(topoFeatures(t, 'p').features[0].geometry.coordinates).toEqual([[0.0005, 0.0015]]);
+  });
+
+  test('joins arcs, reverses negative ones and winds rings counter-clockwise', () => {
+    const [a, b, empty] = topoFeatures(topology, 'land').features;
+    const ccw = [
+      [70, 10],
+      [70, 11],
+      [71, 11],
+      [71, 10],
+      [70, 10],
+    ];
+    expect(a).toEqual({
+      type: 'Feature',
+      properties: { name: 'A' },
+      geometry: { type: 'Polygon', coordinates: [ccw] },
+    });
+    expect(b.properties).toEqual({});
+    expect(b.geometry.type).toBe('MultiPolygon');
+    expect(b.geometry.coordinates[0][0]).toEqual([
+      [70, 10],
+      [71, 10],
+      [71, 11],
+      [70, 11],
+      [70, 10],
+    ]);
+    expect(empty.geometry).toBeNull();
+    const [, multi] = topoFeatures(topology, 'rivers').features;
+    expect(multi.geometry.coordinates[0]).toEqual([
+      [71, 11],
+      [71, 10],
+      [70, 10],
+    ]);
+  });
+
+  test('passes through arcs of a topology without a transform', () => {
+    const plain = {
+      arcs: [
+        [
+          [0.5, 1.5],
+          [2.5, 3.5],
+        ],
+      ],
+      objects: { l: { type: 'LineString', arcs: [0] } },
+    };
+    expect(topoFeatures(plain, 'l').features[0].geometry.coordinates).toEqual([
+      [0.5, 1.5],
+      [2.5, 3.5],
+    ]);
+  });
+});
+
 describe('polygonContains', () => {
   const donut = [square(0, 0, 10), square(4, 4, 2)];
 
@@ -100,6 +203,45 @@ describe('RegionIndex', () => {
     expect(index.find(15, 5)).toBe('east');
     expect(index.find(32, 2)).toBe('east');
     expect(index.find(25, 5)).toBeNull();
+  });
+
+  test('gives the same answer as testing every polygon in order', () => {
+    const wobbly = (cx, cy, r, n, seed) => {
+      const rand = rng(seed);
+      const ring = Array.from({ length: n }, (_, k) => {
+        const a = (k / n) * Math.PI * 2;
+        const d = r * (0.6 + rand() * 0.5);
+        return [cx + Math.cos(a) * d, cy + Math.sin(a) * d];
+      });
+      return [...ring, ring[0]];
+    };
+    const regions = [
+      ['donut', [[wobbly(0, 0, 3, 40, 1), wobbly(0, 0, 1, 12, 2).reverse()]]],
+      ['overlap', [[wobbly(2, 1, 2, 30, 3)]]],
+      ['islands', [[square(5, 5, 0.5)], [wobbly(-4, 4, 1.2, 25, 4)]]],
+    ];
+    const index = new RegionIndex({ cell: 0.25 });
+    for (const [name, polys] of regions) index.add(polys, name);
+    const brute = (x, y) => regions.find(([, polys]) => polys.some((p) => polygonContains(p, x, y)))?.[0] ?? null;
+
+    const rand = rng(99);
+    let inside = 0;
+    for (let i = 0; i < 20000; i++) {
+      const x = -7 + rand() * 14,
+        y = -7 + rand() * 14;
+      const want = brute(x, y);
+      if (want) inside++;
+      expect(index.find(x, y)).toBe(want);
+    }
+    expect(inside).toBeGreaterThan(2000);
+  });
+
+  test('rebuilds after more regions are added', () => {
+    const index = new RegionIndex();
+    index.add([[square(0, 0, 1)]], 'a');
+    expect(index.find(5, 5)).toBeNull();
+    index.add([[square(4, 4, 2)]], 'b');
+    expect(index.find(5, 5)).toBe('b');
   });
 });
 
@@ -128,6 +270,33 @@ describe('fbm', () => {
   });
 });
 
+describe('noise2', () => {
+  test('matches the uncached formula whatever was sampled before', () => {
+    const hash = (x, y) => {
+      const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      return h - Math.floor(h);
+    };
+    const reference = (x, y) => {
+      const xi = Math.floor(x),
+        yi = Math.floor(y);
+      const u = (x - xi) ** 2 * (3 - 2 * (x - xi)),
+        v = (y - yi) ** 2 * (3 - 2 * (y - yi));
+      const a = hash(xi, yi),
+        b = hash(xi + 1, yi),
+        c = hash(xi, yi + 1),
+        d = hash(xi + 1, yi + 1);
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    };
+    const rand = rng(11);
+    // Wide range so many lattice points share cache slots.
+    for (let i = 0; i < 50000; i++) {
+      const x = (rand() - 0.5) * 4000,
+        y = (rand() - 0.5) * 4000;
+      expect(noise2(x, y)).toBe(reference(x, y));
+    }
+  });
+});
+
 describe('distToPolyline', () => {
   const line = [
     [0, 0],
@@ -142,5 +311,17 @@ describe('distToPolyline', () => {
 
   test('clamps to segment end points', () => {
     expect(distToPolyline(line, -3, -4)).toBeCloseTo(5);
+  });
+
+  test('with a limit, is exact below it and never under it beyond it', () => {
+    const rand = rng(5);
+    for (let i = 0; i < 2000; i++) {
+      const x = -10 + rand() * 30,
+        y = -10 + rand() * 30;
+      const exact = distToPolyline(line, x, y);
+      const limited = distToPolyline(line, x, y, 2.5);
+      if (exact < 2.5) expect(limited).toBe(exact);
+      else expect(limited).toBeGreaterThanOrEqual(2.5);
+    }
   });
 });

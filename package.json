@@ -7,12 +7,14 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "data": "node scripts/build-data.mjs",
+    "bench": "node scripts/bench.mjs",
+    "size": "node scripts/check-size.mjs",
     "lint": "biome lint .",
     "fmt": "biome format --write .",
     "check": "biome check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify": "npm run check && npm test && npm run build"
+    "verify": "npm run check && npm test && npm run build && npm run size"
   },
   "keywords": [
     "india",

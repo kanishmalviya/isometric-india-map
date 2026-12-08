@@ -29,7 +29,7 @@
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "overrides": [
     {
-      "includes": ["src/places.js", "**/*.css", "**/*.html", "**/*.md"],
+      "includes": ["src/places.js", "src/cityspots.js", "**/*.css", "**/*.html", "**/*.md"],
       "formatter": { "enabled": false }
     },
     {

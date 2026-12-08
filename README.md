@@ -22,13 +22,17 @@ npm install
 npm run dev        # http://127.0.0.1:5173
 npm run build      # production build -> dist/
 npm run preview    # serve the production build
-npm run verify     # lint, format check, unit tests and build (what CI runs)
-npm run data       # (optional) rebuild public/data/*.json from source datasets
+npm run verify     # lint, format check, unit tests, build and size budget (what CI runs)
+npm run data       # (optional) rebuild public/data/map.topo.json from source datasets
 ```
 
-`npm run data` downloads the source datasets into `raw/`, which is a git-ignored download cache. The source URLs are pinned to fixed upstream commits. It then simplifies the data with mapshaper. The generated JSON files are already in `public/data/`, so you only need this step to refresh the data.
+`npm run data` downloads the source datasets into `raw/`, which is a git-ignored download cache. The source URLs are pinned to fixed upstream commits. It then simplifies the data with mapshaper and packs the four layers (states, outline, rivers, neighbours) into one TopoJSON file, `public/data/map.topo.json`, whose coordinates sit on a 0.0005° grid. The generated file is already committed, so you only need this step to refresh the data.
 
 The dev server listens on `127.0.0.1` only. To test on a phone on the same network, run `npx vite --host` (this exposes the server to your local network).
+
+### Performance
+
+`size-budget.json` sets the gzip budgets that `npm run verify` and CI enforce, a little above the current sizes, so any growth is a deliberate change to that file. `npm run bench` loads `dist/` in headless Edge and reports startup time, draw calls, frame rate and a `worldHash` that must not change when only performance work is done. Compare two builds with `npm run bench -- --label after --compare bench-out/before.json`.
 
 ### Deploy
 
@@ -93,7 +97,8 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 - **Compass and reset:** the compass needle follows the map rotation; clicking it snaps back to north. Reset also faces north.
 - **Mobile:** smoother pinch zoom anchored between the fingers, twist to rotate, double-tap and two-finger tap zoom, bigger buttons and a compact, expandable minimap.
 - **Any screen:** the controls scale with the screen (phones, tablets, laptops and TVs), respect notches/safe areas, switch to a bottom bar with bottom-sheet menus on phones and short landscape screens, give touch screens larger targets, and show focus rings for keyboard or TV-remote navigation.
-- **Lite mode:** a ⚡ toggle in the More menu lowers resolution and drops shadows, rain and some moving life. It switches on automatically on low-end devices or if the frame rate stays low (with an Undo).
+- **Offline:** after the first visit a service worker keeps the game's files in your browser, so it opens instantly and works without a connection. Each release installs a fresh copy and removes the old one.
+- **Lite mode:** a ⚡ toggle in the More menu lowers resolution and drops shadows, rain and some moving life. It switches on automatically on low-end devices and software-rendered or very small GPUs, when the browser asks to save data, or if the frame rate stays low (with an Undo). On sharp (high-DPI) screens a low frame rate first lowers the resolution a step at a time, so lite mode is only the last resort. With the system's reduce-motion setting on, the camera jumps to places instead of flying.
 - **Share links:** the address keeps track of the view, like Google Maps: `#@lat,lon,zoomz,bearingb[,place][,t=hour],s=season`. More → Copy link (or Share on phones) copies it, and opening the link restores the same spot, rotation, selected place, time and season.
 - **Postcards:** the 📸 button (above the map controls, or in More) renders the current view as a framed "Greetings from …" postcard PNG with labels and a stamp. You can download it or use your device's share sheet.
 - **Explorer passport:** press 🛂 Stamp on a place's card to add it to your passport (🛂 or `P`). Stamps fill eight collections: States & UTs, Capital Cities, Big Cities, Wonders, Sacred Trail, Wild India, Beaches and Mountains. Each stamp is dated, and stamped places get a ✓ on the map and a red dot on the minimap. Tap an unstamped `?` for a clue, or press 🧭 Next stamp to fly to the closest unstamped place. Stamps raise your explorer rank from Tourist to Legend of Bharat and unlock achievements such as Four Metros, Golden Triangle and Seven Sisters. A fanfare plays when a collection is complete, and tapping a stamped place flies you back to it. Progress stays in your browser, or sign in with Google in the passport to sync it across devices.
@@ -103,13 +108,16 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 
 ```
 index.html              HUD markup (buttons, panels, minimap, cards)
-public/data/            Pre-built GeoJSON (states, outline, rivers, neighbours)
+public/data/            Pre-built TopoJSON (states, outline, rivers, neighbours in map.topo.json)
 public/fonts/           Lilita One font + its OFL license
 scripts/build-data.mjs  Downloads and simplifies the source data (npm run data)
+scripts/sw-plugin.mjs   Build step that writes dist/sw.js with the list of files to keep offline
 src/
+  sw.js                 Service worker template: offline copy of the page, code, data and font
   main.js               App entry: loads data, builds the world, wires everything up
   geo.js                Lon/lat <-> world projection helpers
   places.js             Curated cities, landmarks and state facts
+  cityspots.js          City Explorer tourist spots (loaded alongside the map data)
   share.js              Share-link (URL hash) parsing and formatting
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
@@ -117,6 +125,7 @@ src/
   spots.js              Tourist-spot categories shared by layers and passport
   citymode.js           City Explorer: zoomed-in city view with its tourist spots
   perf.js               Lite mode and frame-rate watchdog
+  loader.js             Loading screen progress
   style.css             All HUD styling and responsive layout
   audio/sound.js        Procedural music, ambience and effects (Web Audio)
   camera/controls.js    Pan, zoom, rotate, touch gestures and fly-to
@@ -136,8 +145,8 @@ To report a vulnerability, follow [SECURITY.md](SECURITY.md) rather than opening
 
 - State and UT boundaries and the India outline: [DataMeet](https://github.com/datameet/maps) – [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Rivers and neighbouring countries: [Natural Earth](https://www.naturalearthdata.com) (India point-of-view edition) – public domain.
-- Cities, landmarks and state facts: curated by hand in `src/places.js`. Populations are Census of India 2011 figures.
-- Font: [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano – [SIL Open Font License 1.1](public/fonts/OFL.txt).
+- Cities, landmarks and state facts: curated by hand in `src/places.js` and `src/cityspots.js`. Populations are Census of India 2011 figures.
+- Font: [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano – [SIL Open Font License 1.1](public/fonts/OFL.txt). Shipped as WOFF2, converted from the original TrueType file with every glyph kept.
 - Rendering: [Three.js](https://threejs.org) (MIT). Build tooling: [Vite](https://vite.dev), [mapshaper](https://github.com/mbloch/mapshaper), [Biome](https://biomejs.dev) and [Vitest](https://vitest.dev).
 
 Boundaries are shown as provided by the source data and are for illustrative purposes only. This is not an official map, and it makes no claim about the authenticity or accuracy of international boundaries.

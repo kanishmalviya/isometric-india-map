@@ -6,6 +6,8 @@
     <title>IndiaScape – Interactive Game Map of India</title>
     <meta name="description" content="IndiaScape is a free, game-style 3D map of India. Explore every state, city and landmark, and collect stamps in your explorer passport. No account needed; optional Google sign-in syncs your passport through your own Google Drive." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%B0%3C/text%3E%3C/svg%3E" />
+    <link rel="preload" href="./data/map.topo.json" as="fetch" crossorigin />
+    <link rel="preload" href="./fonts/LilitaOne-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
@@ -189,7 +191,15 @@
       <div id="tooltip" class="tooltip" hidden></div>
 
       <div id="loading">
-        <div class="loading-box"><div class="spinner"></div><div>Loading IndiaScape…</div></div>
+        <div class="loading-box">
+          <svg class="loading-map" viewBox="0 0 94 100" aria-hidden="true">
+            <defs><clipPath id="loading-clip"><rect class="loading-fill" x="-5" y="105" width="104" height="110"/></clipPath></defs>
+            <path id="loading-india" d="M77 35L67 35L66 31L64 32L64 37L62 37L55 36L51 33L49 34L44 32L38 28L39 25L41 24L35 19L34 20L33 17L33 16L34 15L35 16L37 15L36 13L35 13L35 11L36 11L36 9L38 8L39 5L36 4L30 6L23 0L18 1L19 1L16 1L14 3L14 4L19 7L17 9L18 14L21 15L21 16L23 17L21 18L21 21L12 31L9 32L7 31L5 34L5 36L7 36L6 38L8 39L10 44L2 44L0 46L4 49L8 48L6 50L3 51L9 57L13 55L14 51L16 51L14 52L15 57L15 59L17 72L27 97L29 100L32 99L33 96L36 96L35 95L36 92L38 92L39 74L45 71L45 69L54 61L58 59L61 56L60 54L63 53L64 51L64 54L66 51L66 52L67 52L67 48L65 46L66 44L64 43L67 41L64 39L65 36L68 38L69 37L70 41L78 42L74 46L75 49L76 46L77 46L78 52L79 52L81 45L83 46L86 36L90 34L93 34L92 33L94 31L90 30L91 29L91 28L90 28L90 27L89 26L87 28L85 27L78 32L75 32Z"/>
+            <use href="#loading-india" class="loading-india-fill" clip-path="url(#loading-clip)"/>
+          </svg>
+          <div class="loading-text">Loading IndiaScape…</div>
+          <div class="loading-bar" role="progressbar" aria-label="Loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+        </div>
         <p class="loading-about">IndiaScape is a free, game-style 3D map of India you can explore in your browser: pan, zoom and rotate over every state and union territory, visit cities and landmarks, and collect stamps in your explorer passport. Playing needs no account. Optional Sign in with Google keeps your passport in sync across devices by saving it in your own Google Drive. <a href="./privacy.html">Privacy policy</a></p>
       </div>
 

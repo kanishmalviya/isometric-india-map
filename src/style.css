@@ -1,6 +1,6 @@
 @font-face {
   font-family: 'Lilita One';
-  src: url('/fonts/LilitaOne-Regular.ttf') format('truetype');
+  src: url('/fonts/LilitaOne-Regular.woff2') format('woff2');
   font-display: swap;
 }
 
@@ -460,8 +460,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6fa8; fon
 .loading-about { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(620px, calc(100% - 32px)); margin: 0; font: 14px/1.45 'Segoe UI', system-ui, sans-serif; color: #e8f4ff; text-align: center; }
 .loading-about a { color: #ffe08a; }
 .loading-box { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 26px; color: #fff; text-shadow: var(--stroke); }
-.spinner { width: 54px; height: 54px; border: 7px solid rgba(255, 255, 255, 0.3); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.9s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.loading-map { height: min(150px, 22vh); width: auto; overflow: visible; }
+.loading-map path { fill: rgba(255, 255, 255, 0.18); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
+.loading-map .loading-india-fill { fill: var(--gold); }
+.loading-fill { transition: y 0.3s ease-out; }
+.loading-bar { --p: 0; position: relative; width: min(220px, 60vw); height: 10px; border: 2px solid #000; border-radius: 6px; background: rgba(255, 255, 255, 0.3); overflow: hidden; }
+.loading-bar::after { content: ''; position: absolute; inset: 0; background: var(--gold); transform: scaleX(var(--p)); transform-origin: left; transition: transform 0.3s ease-out; }
+.btn.loading-retry { width: auto; height: auto; min-height: 48px; padding: 8px 24px; font-size: 22px; }
+@media (prefers-reduced-motion: reduce) { .loading-fill, .loading-bar::after { transition: none; } }
 .attribution { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px calc(10px + env(safe-area-inset-right, 0px)) calc(3px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)); font: 11px 'Segoe UI', system-ui, sans-serif; color: #e8f4ff; background: rgba(10, 30, 50, 0.55); text-align: right; }
 .attribution a { color: #ffe08a; }
 

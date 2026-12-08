@@ -1,5 +1,4 @@
-﻿import * as THREE from 'three';
-import { distToPolyline, fbm, toLonLat } from '../geo.js';
+﻿import { distToPolyline, fbm, toLonLat } from '../geo.js';
 
 // Mountain ranges (lon, lat) used for snow, forests and procedural peaks.
 export const RANGES = {
@@ -110,9 +109,10 @@ const sstep = (a, b, x) => {
 export function biome(lon, lat) {
   const n = fbm(lon * 0.9, lat * 0.9, 3);
   const n2 = fbm(lon * 3.1 + 7, lat * 3.1 - 3, 3);
-  const dH = distToPolyline(RANGES.himalaya, lon, lat);
-  const dK = distToPolyline(RANGES.karakoram, lon, lat);
-  const dWG = distToPolyline(RANGES.westernGhats, lon, lat);
+  // Each limit is where the distance's effect below fades to exactly 0, noise included (fbm stays in [0, 1)).
+  const dH = distToPolyline(RANGES.himalaya, lon, lat, 1.7);
+  const dK = distToPolyline(RANGES.karakoram, lon, lat, 0.9);
+  const dWG = distToPolyline(RANGES.westernGhats, lon, lat, 0.95);
 
   const ladakh = sstep(0.3, -0.2, Math.max(75.6 - lon, 32.4 - lat)) * (lat > 32 ? 1 : 0);
   const snow = Math.max(
@@ -142,28 +142,61 @@ export function biome(lon, lat) {
 // crest  – 0..1 closeness to a range's ridge line (drives peak size),
 // strength – crest broken into clusters and valleys by noise (drives density),
 // high   – how much of the crest belongs to the snowy high ranges.
+const FLAT = Object.freeze({ strength: 0, crest: 0, high: 0, snowy: false });
+// The ridge noise moves a range's edge by less than this many degrees.
+const WOBBLE = 0.2;
+
+// Distances to each range, or null when every range is too far away to raise anything here.
+function rangeDistances(ranges, widths, lon, lat) {
+  let near = false;
+  const d = {};
+  for (const r in widths) {
+    d[r] = distToPolyline(ranges[r], lon, lat, widths[r] + WOBBLE);
+    if (d[r] < widths[r] + WOBBLE) near = true;
+  }
+  return near ? d : null;
+}
+
+const INNER_WIDTHS = {
+  himalaya: 0.9,
+  karakoram: 0.75,
+  zanskar: 0.55,
+  ladakhRange: 0.5,
+  aksaiChin: 0.5,
+  westernGhats: 0.5,
+  easternGhats: 0.45,
+  aravalli: 0.4,
+  vindhya: 0.35,
+  satpura: 0.35,
+  neHills: 0.6,
+  shillong: 0.35,
+};
+
 export function mountainField(lon, lat) {
+  const d = rangeDistances(RANGES, INNER_WIDTHS, lon, lat);
+  if (!d) return { ...FLAT };
   const n = fbm(lon * 1.7 + 11, lat * 1.7, 3);
   const wob = (n - 0.5) * 0.4;
   // 1 on the ridge line, fading to 0 at `w` degrees; noise makes the flanks ragged.
-  const ridge = (r, w) => sstep(w, 0, distToPolyline(RANGES[r], lon, lat) + wob);
+  const ridge = (r) => sstep(INNER_WIDTHS[r], 0, d[r] + wob);
   const high = Math.max(
-    ridge('himalaya', 0.9) * (lat > 26.8 ? 1 : 0),
-    ridge('karakoram', 0.75),
-    ridge('zanskar', 0.55) * 0.9,
-    ridge('ladakhRange', 0.5) * 0.85,
-    ridge('aksaiChin', 0.5) * 0.75,
+    ridge('himalaya') * (lat > 26.8 ? 1 : 0),
+    ridge('karakoram'),
+    ridge('zanskar') * 0.9,
+    ridge('ladakhRange') * 0.85,
+    ridge('aksaiChin') * 0.75,
   );
   const hills = Math.max(
-    ridge('westernGhats', 0.5) * 0.55,
-    ridge('easternGhats', 0.45) * 0.4,
-    ridge('aravalli', 0.4) * 0.45,
-    ridge('vindhya', 0.35) * 0.35,
-    ridge('satpura', 0.35) * 0.35,
-    ridge('neHills', 0.6) * 0.5,
-    ridge('shillong', 0.35) * 0.4,
+    ridge('westernGhats') * 0.55,
+    ridge('easternGhats') * 0.4,
+    ridge('aravalli') * 0.45,
+    ridge('vindhya') * 0.35,
+    ridge('satpura') * 0.35,
+    ridge('neHills') * 0.5,
+    ridge('shillong') * 0.4,
   );
   const crest = Math.max(high, hills);
+  if (!crest) return { ...FLAT };
   const gaps = sstep(0.28, 0.55, fbm(lon * 2.6 - 5, lat * 2.6 + 9, 2));
   return { strength: crest * (0.35 + gaps * 0.8), crest, high, snowy: high > 0.45 };
 }
@@ -239,35 +272,53 @@ const OUTER_RANGES = {
   ],
 };
 
+const OUTER_WIDTHS = {
+  hinduKush: 0.85,
+  kunlun: 0.8,
+  transHimalaya: 0.7,
+  hengduan: 0.7,
+  sulaiman: 0.5,
+  kirthar: 0.4,
+  balochistan: 0.55,
+  arakan: 0.55,
+  shan: 0.6,
+  srilanka: 0.45,
+};
+
 export function outerMountainField(lon, lat) {
+  const plateau = lat > 30.6 && lat < 35.6 && lon > 79 && lon < 97;
+  const d = rangeDistances(OUTER_RANGES, OUTER_WIDTHS, lon, lat);
+  if (!d && !plateau) return { strength: 0, crest: 0, high: 0 };
   const n = fbm(lon * 1.7 + 11, lat * 1.7, 3);
   const wob = (n - 0.5) * 0.4;
-  const ridge = (r, w) => sstep(w, 0, distToPolyline(OUTER_RANGES[r], lon, lat) + wob);
+  const ridge = (r) => (d ? sstep(OUTER_WIDTHS[r], 0, d[r] + wob) : 0);
   const high = Math.max(
-    ridge('hinduKush', 0.85),
-    ridge('kunlun', 0.8) * 0.8,
-    ridge('transHimalaya', 0.7) * 0.7,
-    ridge('hengduan', 0.7) * 0.65,
+    ridge('hinduKush'),
+    ridge('kunlun') * 0.8,
+    ridge('transHimalaya') * 0.7,
+    ridge('hengduan') * 0.65,
   );
   const hills = Math.max(
-    ridge('sulaiman', 0.5) * 0.5,
-    ridge('kirthar', 0.4) * 0.4,
-    ridge('balochistan', 0.55) * 0.45,
-    ridge('arakan', 0.55) * 0.5,
-    ridge('shan', 0.6) * 0.45,
-    ridge('srilanka', 0.45) * 0.5,
+    ridge('sulaiman') * 0.5,
+    ridge('kirthar') * 0.4,
+    ridge('balochistan') * 0.45,
+    ridge('arakan') * 0.5,
+    ridge('shan') * 0.45,
+    ridge('srilanka') * 0.5,
     // Low, scattered hills across the high Tibetan plateau.
-    lat > 30.6 && lat < 35.6 && lon > 79 && lon < 97
-      ? sstep(0.55, 0.75, fbm(lon * 1.3 - 3, lat * 1.3 + 5, 2)) * 0.3
-      : 0,
+    plateau ? sstep(0.55, 0.75, fbm(lon * 1.3 - 3, lat * 1.3 + 5, 2)) * 0.3 : 0,
   );
   const crest = Math.max(high, hills);
+  if (!crest) return { strength: 0, crest: 0, high };
   const gaps = sstep(0.28, 0.55, fbm(lon * 2.6 - 5, lat * 2.6 + 9, 2));
   return { strength: crest * (0.35 + gaps * 0.8), crest, high };
 }
 
-// Kept in raw sRGB so values can be written straight into the canvas.
-const C = (hex) => new THREE.Color().setHex(parseInt(hex.slice(1), 16), THREE.LinearSRGBColorSpace);
+// [r, g, b] in raw sRGB 0..1, so values can be written straight into the canvas.
+const C = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};
 const PAL = {
   grass: C('#7ccb3f'),
   grass2: C('#93d84c'),
@@ -282,40 +333,40 @@ const PAL = {
   coldDesert: C('#cdb991'),
 };
 
-// Paints the ground texture covering the given world-space rectangle.
-export function makeBiomeTexture(bounds, size = 768) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(size, size);
-  const col = new THREE.Color();
-  const tmp = new THREE.Color();
+// Paints the ground colours covering the given world-space rectangle into RGBA bytes, row 0 = north.
+// Plain maths with no Three.js or DOM, so it can run in a worker (see biome.worker.js).
+export function paintBiome(bounds, size) {
+  const out = new Uint8ClampedArray(size * size * 4);
+  const col = [0, 0, 0];
+  const lerp = (c, a) => {
+    for (let k = 0; k < 3; k++) col[k] += (c[k] - col[k]) * a;
+  };
+  const sand = [0, 0, 0];
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
       const x = bounds.minX + ((px + 0.5) / size) * (bounds.maxX - bounds.minX);
-      // Canvas row 0 ends up at v=1 (north, smallest z) because of flipY.
       const z = bounds.minZ + ((py + 0.5) / size) * (bounds.maxZ - bounds.minZ);
       const [lon, lat] = toLonLat(x, z);
       const b = biome(lon, lat);
-      col.copy(PAL.grass).lerp(PAL.grass2, sstep(0.35, 0.75, b.noise));
-      col.lerp(PAL.dry, b.dry * 0.85);
-      col.lerp(PAL.forest, b.forest * 0.85);
-      col.lerp(PAL.pine, b.himForest * 0.4);
-      col.lerp(tmp.copy(PAL.desert).lerp(PAL.desert2, b.noise), b.desert);
-      col.lerp(PAL.salt, b.salt);
-      col.lerp(PAL.coldDesert, b.ladakh * 0.85);
-      col.lerp(PAL.rock, b.snow * 0.45);
-      col.lerp(PAL.snow, sstep(0.45, 0.85, b.snow));
+      col[0] = PAL.grass[0];
+      col[1] = PAL.grass[1];
+      col[2] = PAL.grass[2];
+      lerp(PAL.grass2, sstep(0.35, 0.75, b.noise));
+      lerp(PAL.dry, b.dry * 0.85);
+      lerp(PAL.forest, b.forest * 0.85);
+      lerp(PAL.pine, b.himForest * 0.4);
+      for (let k = 0; k < 3; k++) sand[k] = PAL.desert[k] + (PAL.desert2[k] - PAL.desert[k]) * b.noise;
+      lerp(sand, b.desert);
+      lerp(PAL.salt, b.salt);
+      lerp(PAL.coldDesert, b.ladakh * 0.85);
+      lerp(PAL.rock, b.snow * 0.45);
+      lerp(PAL.snow, sstep(0.45, 0.85, b.snow));
       const i = (py * size + px) * 4;
-      img.data[i] = col.r * 255;
-      img.data[i + 1] = col.g * 255;
-      img.data[i + 2] = col.b * 255;
-      img.data[i + 3] = 255;
+      out[i] = col[0] * 255;
+      out[i + 1] = col[1] * 255;
+      out[i + 2] = col[2] * 255;
+      out[i + 3] = 255;
     }
   }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  return out;
 }

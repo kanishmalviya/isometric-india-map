@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EXIT_DIST, EXIT_WIDTH, fitView, SPOT_KINDS, shouldExit, spotsFor } from './citymode.js';
-import { CITIES, CITY_SPOTS, LANDMARKS } from './places.js';
+import { CITY_SPOTS } from './cityspots.js';
+import { CITIES, LANDMARKS } from './places.js';
 
 describe('spotsFor', () => {
   it('returns the spots for a city and an empty list for others', () => {
