@@ -22,7 +22,7 @@ npm install
 npm run dev        # http://127.0.0.1:5173
 npm run build      # production build -> dist/
 npm run preview    # serve the production build
-npm run verify     # lint, format check, unit tests and build (what CI runs)
+npm run verify     # lint, format check, unit tests, build and size budget (what CI runs)
 npm run data       # (optional) rebuild public/data/*.json from source datasets
 ```
 

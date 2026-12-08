@@ -25,7 +25,8 @@ npm run dev          # http://127.0.0.1:5173 with hot reload
 | `npm run dev` | Starts the Vite dev server on `127.0.0.1` |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serves the production build locally |
-| `npm run verify` | Runs `check`, `test` and `build`: the same gates as CI |
+| `npm run verify` | Runs `check`, `test`, `build` and `size`: the same gates as CI |
+| `npm run size` | Checks the gzip size of `dist/` against `size-budget.json` |
 | `npm run bench` | Loads `dist/` in headless Microsoft Edge and records startup time, draw calls, frame rate and screenshots in `bench-out/` |
 | `npm run check` | Biome lint, format check and import order (changes nothing) |
 | `npm run fmt` | Formats the code with Biome |

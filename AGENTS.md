@@ -25,7 +25,7 @@ npm run dev            # Vite dev server on http://127.0.0.1:5173
 npm run preview        # serve the production build
 
 # Quality — run before every commit
-npm run verify         # check + test + build, the same gates CI runs
+npm run verify         # check + test + build + size budget, the same gates CI runs
 npm run check          # Biome lint + format + import order (read-only)
 npm run fmt            # apply formatting
 npm run lint           # lint only
@@ -38,6 +38,7 @@ npm run build          # production build -> dist/
 npm run data           # re-download sources into raw/ and regenerate public/data/
 
 # Performance
+npm run size           # gzip sizes of dist/ against size-budget.json (after a build)
 npm run bench          # load dist/ in headless Edge: startup, draw calls, fps, screenshots
 npm run bench -- --label after --compare bench-out/before.json   # compare two runs
 ```
