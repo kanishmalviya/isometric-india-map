@@ -1,5 +1,4 @@
-﻿import * as THREE from 'three';
-import { distToPolyline, fbm, toLonLat } from '../geo.js';
+﻿import { distToPolyline, fbm, toLonLat } from '../geo.js';
 
 // Mountain ranges (lon, lat) used for snow, forests and procedural peaks.
 export const RANGES = {
@@ -315,8 +314,11 @@ export function outerMountainField(lon, lat) {
   return { strength: crest * (0.35 + gaps * 0.8), crest, high };
 }
 
-// Kept in raw sRGB so values can be written straight into the canvas.
-const C = (hex) => new THREE.Color().setHex(parseInt(hex.slice(1), 16), THREE.LinearSRGBColorSpace);
+// [r, g, b] in raw sRGB 0..1, so values can be written straight into the canvas.
+const C = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};
 const PAL = {
   grass: C('#7ccb3f'),
   grass2: C('#93d84c'),
@@ -331,40 +333,40 @@ const PAL = {
   coldDesert: C('#cdb991'),
 };
 
-// Paints the ground texture covering the given world-space rectangle.
-export function makeBiomeTexture(bounds, size = 768) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(size, size);
-  const col = new THREE.Color();
-  const tmp = new THREE.Color();
+// Paints the ground colours covering the given world-space rectangle into RGBA bytes, row 0 = north.
+// Plain maths with no Three.js or DOM, so it can run in a worker (see biome.worker.js).
+export function paintBiome(bounds, size) {
+  const out = new Uint8ClampedArray(size * size * 4);
+  const col = [0, 0, 0];
+  const lerp = (c, a) => {
+    for (let k = 0; k < 3; k++) col[k] += (c[k] - col[k]) * a;
+  };
+  const sand = [0, 0, 0];
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
       const x = bounds.minX + ((px + 0.5) / size) * (bounds.maxX - bounds.minX);
-      // Canvas row 0 ends up at v=1 (north, smallest z) because of flipY.
       const z = bounds.minZ + ((py + 0.5) / size) * (bounds.maxZ - bounds.minZ);
       const [lon, lat] = toLonLat(x, z);
       const b = biome(lon, lat);
-      col.copy(PAL.grass).lerp(PAL.grass2, sstep(0.35, 0.75, b.noise));
-      col.lerp(PAL.dry, b.dry * 0.85);
-      col.lerp(PAL.forest, b.forest * 0.85);
-      col.lerp(PAL.pine, b.himForest * 0.4);
-      col.lerp(tmp.copy(PAL.desert).lerp(PAL.desert2, b.noise), b.desert);
-      col.lerp(PAL.salt, b.salt);
-      col.lerp(PAL.coldDesert, b.ladakh * 0.85);
-      col.lerp(PAL.rock, b.snow * 0.45);
-      col.lerp(PAL.snow, sstep(0.45, 0.85, b.snow));
+      col[0] = PAL.grass[0];
+      col[1] = PAL.grass[1];
+      col[2] = PAL.grass[2];
+      lerp(PAL.grass2, sstep(0.35, 0.75, b.noise));
+      lerp(PAL.dry, b.dry * 0.85);
+      lerp(PAL.forest, b.forest * 0.85);
+      lerp(PAL.pine, b.himForest * 0.4);
+      for (let k = 0; k < 3; k++) sand[k] = PAL.desert[k] + (PAL.desert2[k] - PAL.desert[k]) * b.noise;
+      lerp(sand, b.desert);
+      lerp(PAL.salt, b.salt);
+      lerp(PAL.coldDesert, b.ladakh * 0.85);
+      lerp(PAL.rock, b.snow * 0.45);
+      lerp(PAL.snow, sstep(0.45, 0.85, b.snow));
       const i = (py * size + px) * 4;
-      img.data[i] = col.r * 255;
-      img.data[i + 1] = col.g * 255;
-      img.data[i + 2] = col.b * 255;
-      img.data[i + 3] = 255;
+      out[i] = col[0] * 255;
+      out[i + 1] = col[1] * 255;
+      out[i + 2] = col[2] * 255;
+      out[i + 3] = 255;
     }
   }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  return out;
 }

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { RegionIndex, rng, toWorld } from '../geo.js';
-import { createRayPicker, mergeExtruded } from './terrain.js';
+import { paintBiome } from './biome.js';
+import { biomeBounds, createRayPicker, mergeExtruded, paintBiomeAsync } from './terrain.js';
 
 const square = (x, size) =>
   new THREE.Shape([
@@ -97,5 +98,34 @@ describe('createRayPicker', () => {
     const [x, z] = toWorld(85, 20.5);
     expect(pick(new THREE.Ray(new THREE.Vector3(x, 50, z), new THREE.Vector3(0, -1, 0)))).toBeNull();
     expect(pick(new THREE.Ray(new THREE.Vector3(x, 1, z), new THREE.Vector3(-1, 0, 0)))).toBeNull();
+  });
+});
+
+describe('paintBiomeAsync', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('paints on this thread when workers are unavailable', async () => {
+    vi.stubGlobal('Worker', undefined);
+    expect(await paintBiomeAsync(biomeBounds(), 8)).toEqual(paintBiome(biomeBounds(), 8));
+  });
+
+  test('falls back to painting here when the worker fails', async () => {
+    const workers = [];
+    vi.stubGlobal(
+      'Worker',
+      class {
+        constructor() {
+          workers.push(this);
+        }
+        postMessage() {
+          queueMicrotask(() => this.onerror(new Event('error')));
+        }
+        terminate() {
+          this.terminated = true;
+        }
+      },
+    );
+    expect(await paintBiomeAsync(biomeBounds(), 8)).toEqual(paintBiome(biomeBounds(), 8));
+    expect(workers[0].terminated).toBe(true);
   });
 });

@@ -17,7 +17,7 @@ import { buildEnvironment } from './world/environment.js';
 import { buildLife } from './world/life.js';
 import { batchModels, cityModel, landmarkModel } from './world/models.js';
 import { buildProps } from './world/props.js';
-import { buildTerrain } from './world/terrain.js';
+import { buildTerrain, paintBiomeAsync } from './world/terrain.js';
 
 const FRUSTUM_H = 300;
 const HOME = { x: 2, z: 0, zoom: 1 };
@@ -25,6 +25,8 @@ const TIER_SCALE = { national: 1.35, capital: 1.05, major: 0.85 };
 const TIER_PRIORITY = { national: 90, capital: 70, major: 40 };
 
 const loader = createLoader(document.getElementById('loading'));
+// The ground colours take a while to paint and need nothing from the map data, so start them first.
+const biomePixels = paintBiomeAsync();
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
 async function loadData() {
@@ -687,6 +689,7 @@ async function main() {
     requestAnimationFrame(frame);
   }
   openHash(false);
+  terrain.setBiome(await biomePixels);
   loader.step('Painting…', 0.7);
   // Compile every shader (in parallel where the browser can) and draw a first frame, shadow map
   // included, while the loader still covers the map, so the first visible frame does not stall.

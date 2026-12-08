@@ -4,7 +4,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { linesOf, polygonsOf, RegionIndex, rng, toLonLat, toWorld } from '../geo.js';
-import { makeBiomeTexture, mountainField, outerMountainField } from './biome.js';
+import { mountainField, outerMountainField, paintBiome } from './biome.js';
 import { PathWalker, ribbonGeometry } from './ribbon.js';
 
 const RIVER_NAMES = {
@@ -105,6 +105,31 @@ export function biomeBounds() {
   const [minX, minZ] = toWorld(67.5, 37.5);
   const [maxX, maxZ] = toWorld(98, 6);
   return { minX, maxX, minZ, maxZ };
+}
+
+export const BIOME_SIZE = 768;
+
+// Paints the ground colours in a worker, so it overlaps the map download and the rest of the build. The
+// colours do not depend on the map data. Falls back to painting on this thread where workers are unavailable.
+export function paintBiomeAsync(bounds = biomeBounds(), size = BIOME_SIZE) {
+  const here = () => paintBiome(bounds, size);
+  if (typeof Worker === 'undefined') return Promise.resolve(here());
+  return new Promise((resolve) => {
+    let worker;
+    try {
+      worker = new Worker(new URL('./biome.worker.js', import.meta.url), { type: 'module' });
+    } catch {
+      resolve(here());
+      return;
+    }
+    const done = (pixels) => {
+      worker.terminate();
+      resolve(pixels);
+    };
+    worker.onmessage = (e) => done(e.data);
+    worker.onerror = () => done(here());
+    worker.postMessage({ bounds, size });
+  });
 }
 
 function cleanRing(ring) {
@@ -757,7 +782,12 @@ export function buildTerrain(scene, data) {
     uReliefB: { value: new THREE.Vector4() },
   };
   const bb = biomeBounds();
-  const biomeTex = makeBiomeTexture(bb);
+  // Blank until setBiome() hands over the painted pixels, which must happen before the first frame.
+  const biomeCanvas = document.createElement('canvas');
+  biomeCanvas.width = biomeCanvas.height = BIOME_SIZE;
+  const biomeTex = new THREE.CanvasTexture(biomeCanvas);
+  biomeTex.colorSpace = THREE.SRGBColorSpace;
+  biomeTex.anisotropy = 4;
   const w = bb.maxX - bb.minX,
     h = bb.maxZ - bb.minZ;
   biomeTex.repeat.set(1 / w, 1 / h);
@@ -921,6 +951,10 @@ export function buildTerrain(scene, data) {
     borders,
     setResolution(wpx, hpx) {
       for (const m of lineMats) m.resolution.set(wpx, hpx);
+    },
+    setBiome(pixels) {
+      biomeCanvas.getContext('2d').putImageData(new ImageData(pixels, BIOME_SIZE, BIOME_SIZE), 0, 0);
+      biomeTex.needsUpdate = true;
     },
     update(t) {
       shared.uTime.value = t;

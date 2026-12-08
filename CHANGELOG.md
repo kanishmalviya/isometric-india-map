@@ -11,6 +11,8 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ### Changed
 
+- The ground colours are painted in the background while the map downloads,
+  so the map is ready to explore sooner.
 - The map is ready to explore sooner: building the world takes about a
   quarter of the time it did, with the same mountains, forests and towns in
   the same places.
