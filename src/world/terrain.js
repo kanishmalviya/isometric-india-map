@@ -149,6 +149,51 @@ function extrude(polys, height) {
   return geo;
 }
 
+// Finds the region a ray first hits, treating each region as a column from the ground to `region.height`,
+// without raycasting its triangles. The ray is sampled at every column top, highest first; the first sample
+// inside a column is refined by bisection, so hits on walls between two tops stay accurate.
+export function createRayPicker(index, regions) {
+  // Sea level is a sample too, so the coastal walls below the lowest top can be hit. Extra samples keep gaps
+  // small, so a ray can't pass through a small region's wall between two samples.
+  const tops = [...new Set([0, ...regions.map((r) => r.height)])].sort((a, b) => b - a);
+  const levels = [tops[0]];
+  for (let k = 1; k < tops.length; k++) {
+    const n = Math.ceil((tops[k - 1] - tops[k]) / 0.1);
+    for (let i = 1; i < n; i++) levels.push(tops[k - 1] + ((tops[k] - tops[k - 1]) * i) / n);
+    levels.push(tops[k]);
+  }
+  let ray;
+  const regionAt = (y) => {
+    const t = (y - ray.origin.y) / ray.direction.y;
+    if (t < 0) return null;
+    const [lon, lat] = toLonLat(ray.origin.x + ray.direction.x * t, ray.origin.z + ray.direction.z * t);
+    const r = index.find(lon, lat);
+    return r && r.height >= y ? r : null;
+  };
+  return (r) => {
+    if (Math.abs(r.direction.y) < 1e-9) return null;
+    ray = r;
+    for (let k = 0; k < levels.length; k++) {
+      let hit = regionAt(levels[k]);
+      if (!hit) continue;
+      if (k > 0) {
+        let lo = levels[k];
+        let hi = levels[k - 1];
+        for (let i = 0; i < 10; i++) {
+          const mid = (lo + hi) / 2;
+          const m = regionAt(mid);
+          if (m) {
+            hit = m;
+            lo = mid;
+          } else hi = mid;
+        }
+      }
+      return hit;
+    }
+    return null;
+  };
+}
+
 // Joins extruded shapes into one geometry with every cap first and every wall second, so the whole set draws
 // with two calls. `extra` holds per-shape values written to every vertex as attributes, e.g. { aTop: 1.4 }.
 export function mergeExtruded(items) {
@@ -754,7 +799,7 @@ export function buildTerrain(scene, data) {
   const stateMesh = new THREE.Mesh(mergeExtruded(stateParts), [stateTop, makeSideMaterial(shared)]);
   stateMesh.castShadow = stateMesh.receiveShadow = true;
   group.add(stateMesh);
-  const stateHit = (hit) => states[stateMesh.geometry.attributes.aState.getX(hit.face.a)];
+  const stateOnRay = createRayPicker(stateIndex, states);
   const highlight = (key, state) => {
     stateTop.userData.u[key].value = state ? state.id : -1;
   };
@@ -861,9 +906,9 @@ export function buildTerrain(scene, data) {
     group,
     shared,
     states,
-    // One mesh holds every state: pick with stateMesh + stateHit(hit), highlight with setHover/setSelected.
+    // One mesh holds every state: pick with stateOnRay(ray), highlight with setHover/setSelected.
     stateMesh,
-    stateHit,
+    stateOnRay,
     setHover: (state) => highlight('uHover', state),
     setSelected: (state) => highlight('uSelect', state),
     stateIndex,

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
-import { mergeExtruded } from './terrain.js';
+import { RegionIndex, rng, toWorld } from '../geo.js';
+import { createRayPicker, mergeExtruded } from './terrain.js';
 
 const square = (x, size) =>
   new THREE.Shape([
@@ -43,5 +44,58 @@ describe('mergeExtruded', () => {
       expect(state.getX(i)).toBe(id);
       expect(tint.getZ(i)).toBe(id ? 1 : 0.25);
     }
+  });
+});
+
+describe('createRayPicker', () => {
+  // Three neighbouring columns of different heights, the middle one narrow, in lon/lat.
+  const regions = [
+    { name: 'tall', height: 2.6, lon: [80, 81] },
+    { name: 'thin', height: 1.4, lon: [81, 81.05] },
+    { name: 'low', height: 1.1, lon: [81.05, 82] },
+  ];
+  const index = new RegionIndex();
+  const columns = new THREE.Group();
+  for (const r of regions) {
+    const [w, e] = r.lon;
+    const ring = [
+      [w, 20],
+      [e, 20],
+      [e, 21],
+      [w, 21],
+      [w, 20],
+    ];
+    index.add([[ring]], r);
+    const [x0, z0] = toWorld(r.lon[0], 21);
+    const [x1, z1] = toWorld(r.lon[1], 20);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, r.height, z1 - z0));
+    box.position.set((x0 + x1) / 2, r.height / 2, (z0 + z1) / 2);
+    box.userData.region = r;
+    columns.add(box);
+  }
+  columns.updateMatrixWorld(true);
+  const pick = createRayPicker(index, regions);
+
+  test('agrees with an exact raycast on tops and walls', () => {
+    const r = rng(7);
+    const raycaster = new THREE.Raycaster();
+    const [cx, cz] = toWorld(81, 20.5);
+    let mismatches = 0;
+    for (let i = 0; i < 400; i++) {
+      // Rays slanted like the isometric camera, aimed around the columns from the east.
+      const dir = new THREE.Vector3(-1, -1 - r(), r() - 0.5).normalize();
+      const aim = new THREE.Vector3(cx + (r() - 0.3) * 12, r() * 3, cz + (r() - 0.5) * 8);
+      raycaster.set(aim.clone().addScaledVector(dir, -100), dir);
+      const exact = raycaster.intersectObject(columns, true)[0]?.object.userData.region ?? null;
+      if (pick(raycaster.ray) !== exact) mismatches++;
+    }
+    // Only rays grazing an edge within the bisection tolerance may differ.
+    expect(mismatches).toBeLessThanOrEqual(2);
+  });
+
+  test('finds nothing over the sea or for a horizontal ray', () => {
+    const [x, z] = toWorld(85, 20.5);
+    expect(pick(new THREE.Ray(new THREE.Vector3(x, 50, z), new THREE.Vector3(0, -1, 0)))).toBeNull();
+    expect(pick(new THREE.Ray(new THREE.Vector3(x, 1, z), new THREE.Vector3(-1, 0, 0)))).toBeNull();
   });
 });

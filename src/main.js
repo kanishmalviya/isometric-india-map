@@ -384,8 +384,7 @@ async function main() {
       if (hitIsle)
         return entries.find((e) => e.kind === 'state' && e.data.name === hitIsle.object.userData.isleState) ?? null;
     }
-    const hitState = raycaster.intersectObject(terrain.stateMesh, false)[0];
-    return hitState ? terrain.stateHit(hitState).entry : null;
+    return terrain.stateOnRay(raycaster.ray)?.entry ?? null;
   }
   function setHover(entry, ev) {
     if (hovered === entry) {
@@ -399,7 +398,20 @@ async function main() {
     host.classList.toggle('pointer', !!entry);
     ui.tooltip(entry && ev ? entry.data.name : null, ev?.clientX, ev?.clientY);
   }
-  controls.on('hover', (ndc, ev) => setHover(ndc ? labels.hit(ev.clientX, ev.clientY) || pick(ndc) : null, ev));
+  // A mouse can report moves many times per frame; only the latest one is picked, once per frame.
+  let hoverNdc = null;
+  let hoverEv = null;
+  let hoverPending = false;
+  controls.on('hover', (ndc, ev) => {
+    hoverNdc = ndc;
+    hoverEv = ev;
+    hoverPending = true;
+  });
+  function flushHover() {
+    if (!hoverPending) return;
+    hoverPending = false;
+    setHover(hoverNdc ? labels.hit(hoverEv.clientX, hoverEv.clientY) || pick(hoverNdc) : null, hoverEv);
+  }
   controls.on('click', (ndc, ev) => {
     const e = labels.hit(ev.clientX, ev.clientY) || pick(ndc);
     if (!e && cityMode.active()) return;
@@ -574,6 +586,7 @@ async function main() {
     const dt = Math.min(0.05, rawDt);
     const t = timer.getElapsed();
     controls.update(dt);
+    flushHover();
     const vw = controls.viewWidth();
 
     // Models keep a readable size when zoomed out, and settle to true size when zoomed in.
