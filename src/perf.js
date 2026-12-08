@@ -20,9 +20,7 @@ export function createPerf({ renderer, sun, env, life, props, onResize }) {
     state.lite = on;
     renderer.setPixelRatio(on ? 1 : Math.min(2, window.devicePixelRatio));
     sun.castShadow = !on;
-    props.trees.traverse((o) => {
-      if (o.isMesh) o.castShadow = !on;
-    });
+    props.setLite(on);
     env.setLite(on);
     life.setLite(on);
     onResize?.();

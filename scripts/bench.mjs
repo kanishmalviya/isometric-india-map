@@ -162,8 +162,10 @@ const PROBE = `
 `;
 
 // A fingerprint of everything the world generator places, independent of draw order or mesh layout.
-const WORLD_HASH = `(() => {
+const WORLD_HASH = `(async () => {
   const m = window.__map, rows = [];
+  // Mountains and trees are generated after the loader hides.
+  await m.worldReady;
   const r = (v) => Math.round(v * 1e4);
   const take = (obj, tag) => obj.traverse((o) => {
     if (!o.isInstancedMesh) return;

@@ -17,7 +17,7 @@ function fakeDeps() {
     sun: { castShadow: true },
     env: { lite: null, setLite: (on) => (deps.env.lite = on) },
     life: { lite: null, setLite: (on) => (deps.life.lite = on) },
-    props: { trees: { traverse: (fn) => fn(mesh) } },
+    props: { setLite: (on) => (mesh.castShadow = !on) },
     onResize: vi.fn(),
     mesh,
   };

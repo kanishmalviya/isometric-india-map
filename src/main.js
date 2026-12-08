@@ -565,6 +565,7 @@ async function main() {
     const rise = perf.state.lite ? 0 : 1 - THREE.MathUtils.smoothstep(vw, 120, 210);
     props.farMountains.visible = rise > 0.01;
     props.farMountains.scale.y = Math.max(0.01, rise);
+    props.update(dt);
     for (const h of cityGroup.children) {
       const tier = h.children[0].userData.entry.data.tier;
       h.visible = tier !== 'major' || vw < 200;
@@ -635,6 +636,11 @@ async function main() {
   frame();
   await new Promise((r) => requestAnimationFrame(r));
   document.getElementById('loading').classList.add('done');
+  // Mountains and trees are generated once the map is up, then grow in.
+  const worldReady = props.build().then(async (root) => {
+    await renderer.compileAsync(root, camera, scene);
+    props.show();
+  });
 
   // Handy for debugging in the console.
   window.__map = {
@@ -653,6 +659,7 @@ async function main() {
     labels,
     ui,
     postcard,
+    worldReady,
     get selected() {
       return selected;
     },

@@ -16,6 +16,8 @@ Added, Changed, Removed, Fixed and Contributors.
   the same places.
 - No more stutter when the map first appears: shaders are prepared while the
   loading screen is still showing.
+- The map appears sooner: mountains and trees now grow in just after it
+  shows, instead of holding up the loading screen.
 
 ## v1.0.3 - 2026-12-07
 
