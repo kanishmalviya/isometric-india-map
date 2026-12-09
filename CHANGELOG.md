@@ -9,6 +9,8 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+## v1.0.4 - 2026-12-09
+
 ### Changed
 
 - The ground colours are painted in the background while the map downloads,

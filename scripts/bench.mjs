@@ -238,6 +238,8 @@ async function runViewport(browser, base, vp, { shots: takeShots }) {
   });
   await s('Network.enable');
   await s('Network.setCacheDisabled', { cacheDisabled: true });
+  // Every load measures a first visit: a service worker from an earlier load must not answer from its cache.
+  await s('Network.setBypassServiceWorker', { bypass: true });
   await s('Page.enable');
   // A tab that is not in front may stop getting animation frames.
   await s('Page.bringToFront');
