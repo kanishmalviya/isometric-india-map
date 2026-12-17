@@ -9,6 +9,15 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+### Added
+
+- More moving life: elephant herds amble through Periyar, Wayanad, Kaziranga
+  and Manas; camel caravans cross the Thar; houseboats drift along the Kerala
+  backwaters; the Darjeeling toy train puffs up to Ghum and round the Batasia
+  Loop; and planes fly between Delhi, Mumbai, Kolkata, Chennai, Bengaluru and
+  Hyderabad. They follow the 🚂 Life layer, and lite mode keeps fewer planes
+  in the air.
+
 ## v1.0.4 - 2026-12-09
 
 ### Changed

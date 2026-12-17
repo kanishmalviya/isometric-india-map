@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, toLonLat, toWorld } from '../geo.js';
 import { colored } from './props.js';
+import { buildRegionalLife } from './regional.js';
 import { PathWalker, ribbonGeometry } from './ribbon.js';
 
 // Sea lanes as [lon, lat] waypoints, kept offshore.
@@ -538,10 +539,13 @@ export function buildLife(scene, terrain) {
     return hit ? isleStates[hit.instanceId] : null;
   };
 
+  const regional = buildRegionalLife(group, terrain, { vcMat, trackMat });
+
   let activeFlocks = flocks;
   function setLite(on) {
     activeFlocks = on ? flocks.slice(0, Math.ceil(flocks.length / 2)) : flocks;
     birdMesh.count = activeFlocks.reduce((s, f) => s + f.n, 0) * 2;
+    regional.setLite(on);
   }
 
   function update(t, dt, { zoomScale = 1, night = 0 } = {}) {
@@ -667,6 +671,8 @@ export function buildLife(scene, terrain) {
       lampMesh.instanceMatrix.needsUpdate =
       beamMesh.instanceMatrix.needsUpdate =
         true;
+
+    regional.update(t, dt, zs);
   }
 
   return {
@@ -676,7 +682,13 @@ export function buildLife(scene, terrain) {
     railways,
     isles,
     isleOnRay,
-    counts: { ships: ships.length, dhows: dhows.length, birds: birdCount, trains: trains.length },
+    counts: {
+      ships: ships.length,
+      dhows: dhows.length,
+      birds: birdCount,
+      trains: trains.length,
+      ...regional.counts,
+    },
     update,
     setLite,
   };

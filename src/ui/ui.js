@@ -110,7 +110,7 @@ export function setupUI(ctx) {
     rootStyle.setProperty('--foot', `${(fh / ui).toFixed(1)}px`);
     rootStyle.setProperty('--foot-px', `${fh}px`);
     // The bottom bar only shows on phones and short screens (CSS decides); everything else sits above it.
-    const nh = nav && nav.getClientRects().length ? nav.getBoundingClientRect().height : 0;
+    const nh = nav?.getClientRects().length ? nav.getBoundingClientRect().height : 0;
     rootStyle.setProperty('--nav', `${(nh / ui).toFixed(1)}px`);
     // Bottom edge of the top bar, so cards and pills never slide under it.
     const tb = topbar ? topbar.getBoundingClientRect().bottom : 70 * ui;
