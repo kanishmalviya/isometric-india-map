@@ -18,6 +18,8 @@ export default defineConfig({
     },
   },
   plugins: [serviceWorker()],
+  // bench-out/ can hold old source snapshots from benchmark comparisons; only test the live code.
+  test: { exclude: ['**/node_modules/**', '**/.git/**', 'bench-out/**', 'dist/**'] },
   server: { headers },
   preview: { headers },
 });

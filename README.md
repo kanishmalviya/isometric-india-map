@@ -86,6 +86,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 ### Living world
 
 - **Moving life:** cargo ships on coastal sea lanes, fishing dhows, flocks of birds over forests and wetlands, trains on seven main rail lines, and drifting clouds that cast shadows.
+- **Regional life:** elephant herds in Periyar, Wayanad, Kaziranga and Manas, camel caravans across the Thar, houseboats and palms on the Kerala backwaters, the blue Darjeeling toy train climbing to Ghum and round the Batasia Loop, and planes that take off, cruise and land between Delhi, Mumbai, Kolkata, Chennai, Bengaluru and Hyderabad.
 - **Day and night:** a sunrise sweep on load, a time-of-day slider with ▶ auto-play (one day every 90 seconds), glowing city and town lights at night, and lighthouse beams.
 - **Seasons and weather:** Summer, Monsoon, Autumn and Winter buttons. They shift the fields between golden and lush green and change the Himalayan snow cover. Monsoon brings rain and grey clouds, winter brings snowfall in the mountains, and a heat haze sits over the Thar desert.
 - **Rivers and ocean:** animated, flowing rivers with name labels (Ganga, Brahmaputra, Godavari and more), a shimmering wave ocean, and the Andaman & Nicobar and Lakshadweep islands as small clickable isles with lagoons and palms.
