@@ -102,7 +102,7 @@ Please don't commit `node_modules/`, `dist/`, `raw/` or any secrets or `.env` fi
    git push origin v1.0.0
    ```
 
-3. The [release workflow](.github/workflows/release.yml) runs `npm run verify` and publishes the matching notes, a static-site `.tar.gz`, and its SHA-256 checksum on GitHub. Tags like `v1.1.0-rc.1` publish as prereleases. This does not change the separate Pages deployment from `main`.
+3. The [release workflow](.github/workflows/release.yml) runs `npm run verify` and publishes the matching notes, followed by GitHub's generated list of merged pull requests, new contributors and a full-changelog link, plus a static-site `.tar.gz`, and its SHA-256 checksum on GitHub. Tags like `v1.1.0-rc.1` publish as prereleases. This does not change the separate Pages deployment from `main`.
 
 ## Reporting security issues
 
