@@ -4,6 +4,7 @@ import { MapControls } from './camera/controls.js';
 import { CITY_MAX_ZOOM, createCityMode, fitView, shouldExit, spotsFor } from './citymode.js';
 import { createCloudSync } from './cloud.js';
 import { toLonLat, topoFeatures, toWorld } from './geo.js';
+import { createInstall } from './install.js';
 import { createLoader, fetchText } from './loader.js';
 import { createPassport } from './passport.js';
 import { createIdleThrottle, createPerf, createShadowScheduler } from './perf.js';
@@ -25,6 +26,8 @@ const TIER_SCALE = { national: 1.35, capital: 1.05, major: 0.85 };
 const TIER_PRIORITY = { national: 90, capital: 70, major: 40 };
 
 const loader = createLoader(document.getElementById('loading'));
+// Listen straight away: the browser can announce that the app is installable before the map has loaded.
+const install = createInstall();
 // The ground colours take a while to paint and need nothing from the map data, so start them first.
 const biomePixels = paintBiomeAsync();
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
@@ -207,6 +210,7 @@ async function main() {
     onPostcard: postcard,
     passport,
     cloud,
+    install,
     onPassportChange: () => syncStampMarks(),
     cityMode,
     spotCount: (entry) => (entry?.kind === 'city' ? spotsFor(CITY_SPOTS, entry.data.name).length : 0),

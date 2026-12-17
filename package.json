@@ -7,6 +7,7 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "data": "node scripts/build-data.mjs",
+    "icons": "node scripts/build-icons.mjs",
     "bench": "node scripts/bench.mjs",
     "size": "node scripts/check-size.mjs",
     "lint": "biome lint .",

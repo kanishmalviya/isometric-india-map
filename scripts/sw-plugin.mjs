@@ -6,10 +6,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Everything the app needs to start and play offline. The policy page, licence text and the worker
-// itself are left out.
+// itself are left out, and so are the PNG app icons: the system copies those when the app is installed.
 export function precacheList(files) {
   return files
-    .filter((f) => f === 'index.html' || /^(assets|data|fonts)\//.test(f))
+    .filter(
+      (f) =>
+        f === 'index.html' ||
+        f === 'manifest.webmanifest' ||
+        f === 'icons/icon.svg' ||
+        /^(assets|data|fonts)\//.test(f),
+    )
     .filter((f) => !f.endsWith('.txt'))
     .map((f) => (f === 'index.html' ? './' : f))
     .sort();
