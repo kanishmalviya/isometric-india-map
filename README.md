@@ -37,7 +37,7 @@ The dev server listens on `127.0.0.1` only. To test on a phone on the same netwo
 
 ### Deploy
 
-`npm run build` creates a fully static site in `dist/` with relative paths (`base: './'`). Every push to `main` deploys it to GitHub Pages through `.github/workflows/pages.yml` (set **Settings → Pages → Source** to **GitHub Actions** once). You can also host `dist/` on Netlify, Vercel or any static file server; no backend is needed.
+`npm run build` creates a fully static site in `dist/` with relative paths (`base: './'`). Every push to `main` that changes more than docs deploys it to GitHub Pages through `.github/workflows/pages.yml` (set **Settings → Pages → Source** to **GitHub Actions** once). You can also host `dist/` on Netlify, Vercel or any static file server; no backend is needed.
 
 #### Passport sync (optional)
 
