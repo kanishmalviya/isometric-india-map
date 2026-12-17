@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "IndiaScape – Interactive Game Map of India",
+  "short_name": "IndiaScape",
+  "description": "A free, game-style 3D map of India. Explore every state, city and landmark, and collect stamps in your explorer passport.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#155a8c",
+  "theme_color": "#155a8c",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["education", "games", "travel"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

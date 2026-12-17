@@ -28,6 +28,11 @@ describe('precacheList', () => {
       'fonts/LilitaOne-Regular.woff2',
     ]);
   });
+
+  it('keeps the manifest and favicon but not the PNG app icons', () => {
+    const files = ['index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-512.png'];
+    expect(precacheList(files)).toEqual(['./', 'icons/icon.svg', 'manifest.webmanifest']);
+  });
 });
 
 describe('stampServiceWorker', () => {

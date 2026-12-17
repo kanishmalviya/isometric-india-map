@@ -36,6 +36,7 @@ npx vitest run src/share.test.js -t "round-trip"   # a single test
 # Build and data
 npm run build          # production build -> dist/
 npm run data           # re-download sources into raw/ and regenerate public/data/
+npm run icons          # render public/icons/icon.svg into the PNG app icons (headless Edge)
 
 # Performance
 npm run size           # gzip sizes of dist/ against size-budget.json (after a build)
@@ -49,7 +50,10 @@ npm run bench -- --label after --compare bench-out/before.json   # compare two r
 index.html              HUD markup: buttons, panels, minimap, cards
 public/data/            Generated TopoJSON map.topo.json (committed; rebuilt by `npm run data`)
 public/fonts/           Lilita One + its OFL licence
+public/icons/           App icon: icon.svg is the source; the PNGs come from `npm run icons` (committed)
+public/manifest.webmanifest  Web app manifest, so the game can be installed
 scripts/build-data.mjs  Downloads pinned sources and simplifies them
+scripts/build-icons.mjs Renders the PNG app icons from icon.svg
 scripts/sw-plugin.mjs   Writes dist/sw.js (precache list + content-hash version)
 src/
   main.js               Entry: loads data, builds the world, runs the frame loop
@@ -61,6 +65,7 @@ src/
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
   cloud.js              Optional passport sync (Google sign-in, Drive app-data)
+  install.js            Install as an app: held install prompt, iOS hint, one-time offer
   layers.js             Map layer list, presets and saved layer choices
   perf.js               Lite mode and frame-rate watchdog
   loader.js             Loading screen progress
@@ -114,7 +119,7 @@ every load. Audio is the exception: musical variation is meant to differ.
 - `camelCase` for functions and variables, `PascalCase` for classes,
   `UPPER_SNAKE` for module constants.
 - Prefix intentionally unused parameters with `_`.
-- `localStorage` keys use the `indiascape-` prefix (`indiascape-lite`, `indiascape-sound`, `indiascape-minimap`, `indiascape-passport`, `indiascape-cloud`, `indiascape-layers`).
+- `localStorage` keys use the `indiascape-` prefix (`indiascape-lite`, `indiascape-sound`, `indiascape-minimap`, `indiascape-passport`, `indiascape-cloud`, `indiascape-layers`, `indiascape-install`).
 
 ## Performance
 

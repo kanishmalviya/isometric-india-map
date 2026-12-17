@@ -5,7 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>IndiaScape – Interactive Game Map of India</title>
     <meta name="description" content="IndiaScape is a free, game-style 3D map of India. Explore every state, city and landmark, and collect stamps in your explorer passport. No account needed; optional Google sign-in syncs your passport through your own Google Drive." />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%B0%3C/text%3E%3C/svg%3E" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#155a8c" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="IndiaScape" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preload" href="./data/map.topo.json" as="fetch" crossorigin />
     <link rel="preload" href="./fonts/LilitaOne-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./src/style.css" />
@@ -35,6 +42,7 @@
       <div class="more-pop panel popover" id="more-pop" role="dialog" aria-label="More">
         <button type="button" class="menu-item" id="share-link"><span aria-hidden="true">🔗</span>Copy link to this view</button>
         <button type="button" class="menu-item" id="more-postcard"><span aria-hidden="true">📸</span>Make a postcard</button>
+        <button type="button" class="menu-item" id="more-install" hidden><span aria-hidden="true">📲</span>Install app</button>
         <hr />
         <button type="button" class="menu-item" id="more-sound"><span aria-hidden="true">🔊</span>Sound settings</button>
         <label class="menu-item lite-row"><input type="checkbox" id="lite-toggle" /><span>⚡ Lite mode</span><small>Fewer effects for slower devices</small></label>

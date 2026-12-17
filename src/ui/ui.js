@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SPOT_KINDS } from '../citymode.js';
 import { polygonsOf, toWorld } from '../geo.js';
+import { OFFER_AFTER_MS } from '../install.js';
 import {
   LAYER_IDS,
   LAYERS_KEY,
@@ -590,6 +591,39 @@ export function setupUI(ctx) {
     ctx.onPostcard?.();
   });
   for (const a of $('more-pop').querySelectorAll('a')) a.addEventListener('click', () => popovers.close(false));
+
+  // ---------- install as an app ----------
+  const install = ctx.install;
+  const installItem = $('more-install');
+  const refreshInstall = () => {
+    const m = install?.mode();
+    installItem.hidden = m !== 'prompt' && m !== 'ios';
+  };
+  refreshInstall();
+  install?.onChange(refreshInstall);
+  async function runInstall() {
+    popovers.close(false);
+    install.markOffered();
+    if (install.mode() === 'ios') return toast('📲 Tap Share ⬆️, then Add to Home Screen', undefined, undefined, 7000);
+    if ((await install.prompt()) === 'accepted') toast('📲 Installed! Find IndiaScape with your other apps.');
+  }
+  installItem.addEventListener('click', runInstall);
+  // The one-time offer waits for a free moment, so it never replaces another message.
+  function offerInstall() {
+    if (!install?.shouldOffer()) return;
+    if (!toastEl.hidden) return void setTimeout(offerInstall, 2000);
+    install.markOffered();
+    const ios = install.mode() === 'ios';
+    toast(
+      ios
+        ? '📲 Add IndiaScape to your Home Screen to play full screen, even offline'
+        : '📲 Install IndiaScape to play full screen, even offline',
+      ios ? 'How?' : 'Install',
+      runInstall,
+      8000,
+    );
+  }
+  setTimeout(offerInstall, OFFER_AFTER_MS);
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
     if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) popovers.toggle('keys');
@@ -1042,6 +1076,8 @@ export function setupUI(ctx) {
   }
   function onStamp(entry, { completed, achievements = [], rankUp }) {
     passportChanged();
+    // A first stamp is a good moment to offer installing; it waits for this stamp's toast to finish.
+    setTimeout(offerInstall, 2000);
     const { count, total } = passport.progress();
     ppBtn.classList.remove('bump');
     void ppBtn.offsetWidth;

@@ -17,6 +17,11 @@ Added, Changed, Removed, Fixed and Contributors.
   Loop; and planes fly between Delhi, Mumbai, Kolkata, Chennai, Bengaluru and
   Hyderabad. They follow the 🚂 Life layer, and lite mode keeps fewer planes
   in the air.
+- Install IndiaScape as an app: 📲 Install app in the More menu adds it to
+  your desktop, Start menu or home screen with its own icon, and it opens full
+  screen and works offline. On iPhone and iPad it shows how to add it from the
+  Share menu. After your first stamp, or a few minutes of play, the game offers
+  this once.
 
 ## v1.0.4 - 2026-12-09
 
