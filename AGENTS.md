@@ -119,7 +119,7 @@ every load. Audio is the exception: musical variation is meant to differ.
 - `camelCase` for functions and variables, `PascalCase` for classes,
   `UPPER_SNAKE` for module constants.
 - Prefix intentionally unused parameters with `_`.
-- `localStorage` keys use the `indiascape-` prefix (`indiascape-lite`, `indiascape-sound`, `indiascape-minimap`, `indiascape-passport`, `indiascape-cloud`, `indiascape-layers`, `indiascape-install`).
+- `localStorage` keys use the `indiascape-` prefix (`indiascape-lite`, `indiascape-sound`, `indiascape-minimap`, `indiascape-passport`, `indiascape-cloud`, `indiascape-layers`, `indiascape-install`, `indiascape-star`).
 
 ## Performance
 

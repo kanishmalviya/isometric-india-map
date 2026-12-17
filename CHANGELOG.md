@@ -9,6 +9,19 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+### Added
+
+- Links to IndiaScape now show a preview picture and description when shared
+  on WhatsApp, LinkedIn, X, Reddit and other apps.
+
+### Changed
+
+- Postcards carry the game's address in the footer, and sharing a postcard
+  includes a link, so friends can find the map.
+- The More menu's GitHub item is now ⭐ Star on GitHub. After your third stamp
+  the game asks once whether you would like to star the project; it never asks
+  again, and never right after the install offer.
+
 ## v1.0.5 - 2026-12-17
 
 ### Added

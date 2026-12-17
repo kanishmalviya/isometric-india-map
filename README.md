@@ -2,11 +2,31 @@
 
 A gamified, Clash of Clans–style 3D map of India that you can pan and zoom like Google Maps. It is built with [Three.js](https://threejs.org) and free open data.
 
-**Play it:** [Explore IndiaScape](https://kanishmalviya.github.io/isometric-india-map/)
+<p align="center">
+  <a href="https://kanishmalviya.github.io/isometric-india-map/"><b>▶ Play IndiaScape in your browser</b></a>
+  · no install or sign-up needed, works on phones · optional Google sign-in syncs your passport
+</p>
 
-<!-- Add a screenshot or GIF here, e.g. ![IndiaScape](docs/screenshot.png) -->
-<img width="1919" height="1049" alt="image" src="https://github.com/user-attachments/assets/a6450a2c-f672-43d8-8f4e-4b532113a92c" />
+<p align="center">
+  <a href="https://kanishmalviya.github.io/isometric-india-map/"><img alt="Play now" src="https://img.shields.io/badge/play-live%20demo-3f9a2b?style=for-the-badge" /></a>
+  <a href="https://github.com/kanishmalviya/isometric-india-map/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/kanishmalviya/isometric-india-map/ci.yml?branch=main&style=for-the-badge&label=CI" /></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/kanishmalviya/isometric-india-map?style=for-the-badge" /></a>
+  <a href="https://github.com/kanishmalviya/isometric-india-map/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/kanishmalviya/isometric-india-map?style=for-the-badge" /></a>
+</p>
 
+<a href="https://kanishmalviya.github.io/isometric-india-map/"><img width="1919" height="1049" alt="IndiaScape: an isometric 3D map of India with raised states, cities and landmarks" src="https://github.com/user-attachments/assets/a6450a2c-f672-43d8-8f4e-4b532113a92c" /></a>
+
+### Why you'll like it
+
+- 🗺️ **All of India as a game world:** all 36 states and union territories as raised plateaus, with 111 cities and 63 landmarks in 3D, from the Taj Mahal to India Gate.
+- 🏙️ **City Explorer:** zoom into any city to find 560+ forts, temples, markets, parks and museums.
+- 🛂 **Explorer passport:** stamp places, complete collections, earn ranks and achievements; sign in with Google (optional) to sync stamps across devices.
+- 🌧️ **A living map:** trains, ships, planes, elephants, day and night, monsoon rain and Himalayan snow.
+- 📸 **Postcards and share links:** send a friend the exact view you are looking at.
+- 📲 **Plays anywhere:** phones, tablets, laptops and TVs; installs as an app and works offline.
+- 🔓 **Free and open source:** MIT licensed, built only on open data, no tracking.
+
+**⭐ If IndiaScape made you smile, a star helps other people find it.** Want to add your city's landmarks or a new feature? See [Contributing](#contributing-and-security).
 
 ## Requirements
 
@@ -70,7 +90,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 | Mute / unmute | `M`; the 🔊 button (or More → Sound settings) opens the volume sliders |
 | Explorer passport | `P` or the 🛂 Passport button (top right) |
 | Time and season | The 🌙 05:00 chip (top right) or `T` opens the time slider and seasons |
-| More | ⋯ holds Copy link, Make a postcard, Install app (when your browser can install it), Sound settings, Lite mode, Keyboard shortcuts (`?`), Source on GitHub and Privacy |
+| More | ⋯ holds Copy link, Make a postcard, Install app (when your browser can install it), Sound settings, Lite mode, Keyboard shortcuts (`?`), Star on GitHub and Privacy |
 | Phones | A bottom bar holds Layers, World, the raised 🛂 button (Stamp the open place, or Next to fly to the closest unstamped one), Share (your phone's share sheet) and More; menus open as bottom sheets |
 | Explore a city | Explore city ➜ on any city's card; ‹ India, `Esc` or zooming out returns |
 | Toggle layers | 🗂️ Map layers button or `L`: tiles for cities, landmarks, rivers, forests, labels, life, weather and city lights, plus Everything / Explorer / Clean presets. The 🎚️ Places to show button under search (or `F`) has switches for Wonders, Sacred Trail, Wild India, Beaches and Mountains; a badge counts hidden types. Your choices are remembered |
@@ -83,6 +103,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 - Procedural 3D landmarks, such as the Taj Mahal, India Gate and Gateway of India.
 - Labels change with zoom, from states to cities to landmarks, and avoid overlapping each other.
 - Info cards, search, a Places to show filter, a minimap and a Map layers menu.
+- **City Explorer:** Explore city ➜ on any of the 111 city cards zooms right in and shows its forts, temples, markets, parks and museums (562 spots in all) as pins. The card lists them with kind filters, and share links keep the city and the chosen spot.
 
 ### Living world
 
@@ -100,10 +121,12 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 - **Mobile:** smoother pinch zoom anchored between the fingers, twist to rotate, double-tap and two-finger tap zoom, bigger buttons and a compact, expandable minimap.
 - **Any screen:** the controls scale with the screen (phones, tablets, laptops and TVs), respect notches/safe areas, switch to a bottom bar with bottom-sheet menus on phones and short landscape screens, give touch screens larger targets, and show focus rings for keyboard or TV-remote navigation.
 - **Offline:** after the first visit a service worker keeps the game's files in your browser, so it opens instantly and works without a connection. Each release installs a fresh copy and removes the old one.
+- **Loading:** an outline of India fills up with a progress bar while the map downloads and the world is built. A failed or stalled download is retried; if it still cannot load, a Try again button appears, and it retries by itself when you come back online.
+- **Battery friendly:** after a few seconds without input the map draws at half the frame rate, and returns to full speed as soon as you touch it.
 - **Install as an app:** More → 📲 Install app adds IndiaScape to your desktop, Start menu or home screen with its own icon; it opens full screen and plays offline. On iPhone and iPad, the item explains how to use Share → Add to Home Screen. The game offers this once, after your first stamp or a few minutes of play.
 - **Lite mode:** a ⚡ toggle in the More menu lowers resolution and drops shadows, rain and some moving life. It switches on automatically on low-end devices and software-rendered or very small GPUs, when the browser asks to save data, or if the frame rate stays low (with an Undo). On sharp (high-DPI) screens a low frame rate first lowers the resolution a step at a time, so lite mode is only the last resort. With the system's reduce-motion setting on, the camera jumps to places instead of flying.
 - **Share links:** the address keeps track of the view, like Google Maps: `#@lat,lon,zoomz,bearingb[,place][,t=hour],s=season`. More → Copy link (or Share on phones) copies it, and opening the link restores the same spot, rotation, selected place, time and season.
-- **Postcards:** the 📸 button (above the map controls, or in More) renders the current view as a framed "Greetings from …" postcard PNG with labels and a stamp. You can download it or use your device's share sheet.
+- **Postcards:** the 📸 button (above the map controls, or in More) renders the current view as a framed "Greetings from …" postcard PNG with labels, a stamp and the game's address. You can download it or use your device's share sheet.
 - **Explorer passport:** press 🛂 Stamp on a place's card to add it to your passport (🛂 or `P`). Stamps fill eight collections: States & UTs, Capital Cities, Big Cities, Wonders, Sacred Trail, Wild India, Beaches and Mountains. Each stamp is dated, and stamped places get a ✓ on the map and a red dot on the minimap. Tap an unstamped `?` for a clue, or press 🧭 Next stamp to fly to the closest unstamped place. Stamps raise your explorer rank from Tourist to Legend of Bharat and unlock achievements such as Four Metros, Golden Triangle and Seven Sisters. A fanfare plays when a collection is complete, and tapping a stamped place flies you back to it. Progress stays in your browser, or sign in with Google in the passport to sync it across devices.
 - **Passport sync (optional):** Sign in with Google in the passport saves your stamps as one file in the hidden app-data folder of your own Google Drive, so they follow you to any device. IndiaScape has no server: the browser talks to Google directly, and the `drive.appdata` permission cannot see your other Drive files. Stamps from every device are combined, and Reset passport clears them everywhere. See [PRIVACY.md](PRIVACY.md).
 
@@ -115,20 +138,26 @@ public/data/            Pre-built TopoJSON (states, outline, rivers, neighbours 
 public/fonts/           Lilita One font + its OFL license
 public/icons/           App icon: icon.svg and the PNGs rendered from it (npm run icons)
 public/manifest.webmanifest  Web app manifest that makes the game installable
+public/og-image.jpg     Link-preview image (Open Graph) shown when the game's address is shared
+public/privacy.html     Privacy policy page linked from the game and Google sign-in
 scripts/build-data.mjs  Downloads and simplifies the source data (npm run data)
 scripts/build-icons.mjs Renders the PNG app icons from icon.svg with headless Edge (npm run icons)
+scripts/bench.mjs       Loads dist/ in headless Edge: startup, draw calls, fps, screenshots (npm run bench)
+scripts/check-size.mjs  Checks gzip sizes of dist/ against size-budget.json (npm run size)
 scripts/sw-plugin.mjs   Build step that writes dist/sw.js with the list of files to keep offline
 src/
   sw.js                 Service worker template: offline copy of the page, code, data and font
   main.js               App entry: loads data, builds the world, wires everything up
   geo.js                Lon/lat <-> world projection helpers
   places.js             Curated cities, landmarks and state facts
-  cityspots.js          City Explorer tourist spots (loaded alongside the map data)
+  cityspots.js          City Explorer tourist spots (its own chunk, loaded alongside the map data)
   share.js              Share-link (URL hash) parsing and formatting
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
   cloud.js              Optional passport sync: Google sign-in and Drive app-data storage
   install.js            Install as an app: held install prompt, iPhone/iPad hint, one-time offer
+  star.js               One-time "Star on GitHub" offer after a few stamps
+  links.js              The game's public address and source repository URL
   spots.js              Tourist-spot categories shared by layers and passport
   citymode.js           City Explorer: zoomed-in city view with its tourist spots
   perf.js               Lite mode and frame-rate watchdog
@@ -137,6 +166,7 @@ src/
   audio/sound.js        Procedural music, ambience and effects (Web Audio)
   camera/controls.js    Pan, zoom, rotate, touch gestures and fly-to
   ui/ui.js              HUD logic: cards, search, minimap, layers, settings
+  ui/popovers.js        Shared open/close manager for menus, popovers and bottom sheets
   ui/labels.js          Zoom-aware HTML labels with collision culling
   world/                Terrain, biomes, models, props, rivers, environment and moving life
   *.test.js             Vitest unit tests, next to the module they cover
@@ -160,4 +190,4 @@ Boundaries are shown as provided by the source data and are for illustrative pur
 
 ## License
 
-The source code is released under the [MIT License](LICENSE). Bundled data and the font keep their own licenses, listed above.
+The source code is released under the [MIT License](LICENSE). Bundled data and the font keep their own licenses, listed above and in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

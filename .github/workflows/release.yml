@@ -51,7 +51,7 @@ jobs:
       - name: Package the static site
         shell: bash
         run: |
-          cp LICENSE README.md dist/
+          cp LICENSE THIRD-PARTY-NOTICES.md README.md dist/
           archive="indiascape-$GITHUB_REF_NAME.tar.gz"
           tar -czf "$archive" -C dist .
           sha256sum "$archive" > "$archive.sha256"

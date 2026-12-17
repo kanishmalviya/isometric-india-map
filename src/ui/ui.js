@@ -12,7 +12,9 @@ import {
   SPOT_LAYERS,
   serializeLayerPrefs,
 } from '../layers.js';
+import { REPO_URL, SITE_URL } from '../links.js';
 import { clueFor, nearestFirst, nextAward } from '../passport.js';
+import { createStarOffer } from '../star.js';
 import { createPopovers } from './popovers.js';
 
 const $ = (id) => document.getElementById(id);
@@ -613,6 +615,7 @@ export function setupUI(ctx) {
     if (!install?.shouldOffer()) return;
     if (!toastEl.hidden) return void setTimeout(offerInstall, 2000);
     install.markOffered();
+    lastOfferAt = Date.now();
     const ios = install.mode() === 'ios';
     toast(
       ios
@@ -624,6 +627,22 @@ export function setupUI(ctx) {
     );
   }
   setTimeout(offerInstall, OFFER_AFTER_MS);
+
+  // ---------- star on GitHub ----------
+  // Offered once, a few stamps in; it waits for a free moment and never follows straight after the install offer.
+  const starOffer = createStarOffer();
+  let lastOfferAt = 0;
+  const openRepo = () => window.open(REPO_URL, '_blank', 'noopener,noreferrer');
+  $('more-github').addEventListener('click', () => starOffer.markOffered());
+  function offerStar() {
+    if (!passport || !starOffer.shouldOffer(passport.progress().count)) return;
+    if (install?.shouldOffer() || !toastEl.hidden || Date.now() - lastOfferAt < 60000) {
+      return void setTimeout(offerStar, 2000);
+    }
+    starOffer.markOffered();
+    toast('⭐ Enjoying IndiaScape? A star on GitHub helps other explorers find it', 'Star', openRepo, 8000);
+  }
+
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
     if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) popovers.toggle('keys');
@@ -659,7 +678,11 @@ export function setupUI(ctx) {
   window.addEventListener('keydown', (e) => e.key === 'Escape' && !modal.hidden && closePostcard());
   shareBtn.addEventListener('click', async () => {
     try {
-      await navigator.share({ files: [pcFile], title: 'IndiaScape postcard', text: 'Greetings from IndiaScape!' });
+      await navigator.share({
+        files: [pcFile],
+        title: 'IndiaScape postcard',
+        text: `Greetings from IndiaScape! Explore India as a 3D game map: ${SITE_URL}`,
+      });
     } catch (err) {
       if (err?.name !== 'AbortError') toast('Sharing is not available here. Use Download instead.');
     }
@@ -1078,6 +1101,7 @@ export function setupUI(ctx) {
     passportChanged();
     // A first stamp is a good moment to offer installing; it waits for this stamp's toast to finish.
     setTimeout(offerInstall, 2000);
+    setTimeout(offerStar, 2500);
     const { count, total } = passport.progress();
     ppBtn.classList.remove('bump');
     void ppBtn.offsetWidth;

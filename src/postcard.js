@@ -1,5 +1,7 @@
 // Postcard export: the current view with its labels, framed like a travel postcard.
 
+import { SITE_URL } from './links.js';
+
 const PILL = {
   'label-national': ['#ffdb5c', '#e09c12'],
   'label-capital': ['#5fb7ff', '#2b6fd6'],
@@ -76,7 +78,7 @@ export async function makePostcard({ renderer, scene, camera, labelsEl, title, s
   const scale = Math.min(2, Math.max(1, 1600 / Math.max(W0, H0)));
   const pad = 28,
     banner = 84,
-    foot = 46;
+    foot = 68;
   const W = Math.round(W0 * scale) + pad * 2,
     H = Math.round(H0 * scale) + pad * 2 + banner + foot;
 
@@ -154,13 +156,18 @@ export async function makePostcard({ renderer, scene, camera, labelsEl, title, s
   g.fillText('INDIA', 0, 30);
   g.restore();
 
-  // Footer.
+  // Footer: place and game name, then the address so a shared postcard leads back to the game.
+  const line1 = H - pad - foot + 26,
+    line2 = H - pad - 12;
   g.textAlign = 'left';
   g.font = `20px 'Lilita One', sans-serif`;
   g.fillStyle = '#6b4226';
-  g.fillText(subtitle, pad + 4, H - pad - foot / 2 + 6);
+  g.fillText(subtitle, pad + 4, line1);
   g.textAlign = 'right';
-  g.fillText('🗺️ IndiaScape', W - pad - 4, H - pad - foot / 2 + 6);
+  g.fillText('🗺️ IndiaScape', W - pad - 4, line1);
+  g.font = `15px 'Segoe UI', system-ui, sans-serif`;
+  g.fillStyle = '#8a5a35';
+  g.fillText(`Play free: ${SITE_URL.replace(/^https:\/\/|\/$/g, '')}`, W - pad - 4, line2);
 
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Export failed'))), 'image/png'));
 }
