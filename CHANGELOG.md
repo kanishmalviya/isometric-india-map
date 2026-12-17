@@ -9,6 +9,8 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ## Unreleased
 
+## v1.0.5 - 2026-12-17
+
 ### Added
 
 - More moving life: elephant herds amble through Periyar, Wayanad, Kaziranga
