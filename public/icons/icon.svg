@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>IndiaScape</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#ffa53a"/>
+      <stop offset="0.55" stop-color="#f7d27a"/>
+      <stop offset="1" stop-color="#1f9a4a"/>
+    </linearGradient>
+  </defs>
+  <rect id="tile" width="512" height="512" rx="112" fill="url(#sky)"/>
+  <!--art-->
+  <g stroke="#2b1a0e" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+    <!-- isometric plateau -->
+    <path d="M80 318 L256 230 L432 318 L432 362 L256 450 L80 362 Z" fill="#8a5a32"/>
+    <path d="M80 318 L256 406 L256 450 L80 362 Z" fill="#a8703e"/>
+    <path d="M80 318 L256 230 L432 318 L256 406 Z" fill="#7cc95a"/>
+    <!-- keep with battlements -->
+    <rect x="200" y="190" width="24" height="30" fill="#fbecc8"/>
+    <rect x="244" y="190" width="24" height="30" fill="#fbecc8"/>
+    <rect x="288" y="190" width="24" height="30" fill="#e3c891"/>
+    <path d="M200 214 L312 214 L312 336 L256 362 L200 336 Z" fill="#fbecc8"/>
+    <path d="M256 214 L312 214 L312 336 L256 362 Z" fill="#e3c891"/>
+    <path d="M236 351 L236 300 Q256 276 276 300 L276 343" fill="#6b4226"/>
+    <!-- towers -->
+    <path d="M150 230 L194 230 L194 360 L150 340 Z" fill="#fbecc8"/>
+    <path d="M318 230 L362 230 L362 340 L318 360 Z" fill="#e3c891"/>
+    <path d="M140 234 L172 164 L204 234 Z" fill="#d8382b"/>
+    <path d="M308 234 L340 164 L372 234 Z" fill="#b82a20"/>
+    <!-- flag -->
+    <path d="M256 190 L256 104" fill="none"/>
+    <path d="M256 106 L318 124 L256 144 Z" fill="#ffcf3f"/>
+  </g>
+  <!--/art-->
+</svg>

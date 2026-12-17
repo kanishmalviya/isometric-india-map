@@ -24,6 +24,7 @@ npm run build      # production build -> dist/
 npm run preview    # serve the production build
 npm run verify     # lint, format check, unit tests, build and size budget (what CI runs)
 npm run data       # (optional) rebuild public/data/map.topo.json from source datasets
+npm run icons      # (optional) re-render the PNG app icons after editing public/icons/icon.svg
 ```
 
 `npm run data` downloads the source datasets into `raw/`, which is a git-ignored download cache. The source URLs are pinned to fixed upstream commits. It then simplifies the data with mapshaper and packs the four layers (states, outline, rivers, neighbours) into one TopoJSON file, `public/data/map.topo.json`, whose coordinates sit on a 0.0005° grid. The generated file is already committed, so you only need this step to refresh the data.
@@ -36,7 +37,7 @@ The dev server listens on `127.0.0.1` only. To test on a phone on the same netwo
 
 ### Deploy
 
-`npm run build` creates a fully static site in `dist/` with relative paths (`base: './'`). Every push to `main` deploys it to GitHub Pages through `.github/workflows/pages.yml` (set **Settings → Pages → Source** to **GitHub Actions** once). You can also host `dist/` on Netlify, Vercel or any static file server; no backend is needed.
+`npm run build` creates a fully static site in `dist/` with relative paths (`base: './'`). Every push to `main` that changes more than docs deploys it to GitHub Pages through `.github/workflows/pages.yml` (set **Settings → Pages → Source** to **GitHub Actions** once). You can also host `dist/` on Netlify, Vercel or any static file server; no backend is needed.
 
 #### Passport sync (optional)
 
@@ -69,7 +70,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 | Mute / unmute | `M`; the 🔊 button (or More → Sound settings) opens the volume sliders |
 | Explorer passport | `P` or the 🛂 Passport button (top right) |
 | Time and season | The 🌙 05:00 chip (top right) or `T` opens the time slider and seasons |
-| More | ⋯ holds Copy link, Make a postcard, Sound settings, Lite mode, Keyboard shortcuts (`?`), Source on GitHub and Privacy |
+| More | ⋯ holds Copy link, Make a postcard, Install app (when your browser can install it), Sound settings, Lite mode, Keyboard shortcuts (`?`), Source on GitHub and Privacy |
 | Phones | A bottom bar holds Layers, World, the raised 🛂 button (Stamp the open place, or Next to fly to the closest unstamped one), Share (your phone's share sheet) and More; menus open as bottom sheets |
 | Explore a city | Explore city ➜ on any city's card; ‹ India, `Esc` or zooming out returns |
 | Toggle layers | 🗂️ Map layers button or `L`: tiles for cities, landmarks, rivers, forests, labels, life, weather and city lights, plus Everything / Explorer / Clean presets. The 🎚️ Places to show button under search (or `F`) has switches for Wonders, Sacred Trail, Wild India, Beaches and Mountains; a badge counts hidden types. Your choices are remembered |
@@ -99,6 +100,7 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 - **Mobile:** smoother pinch zoom anchored between the fingers, twist to rotate, double-tap and two-finger tap zoom, bigger buttons and a compact, expandable minimap.
 - **Any screen:** the controls scale with the screen (phones, tablets, laptops and TVs), respect notches/safe areas, switch to a bottom bar with bottom-sheet menus on phones and short landscape screens, give touch screens larger targets, and show focus rings for keyboard or TV-remote navigation.
 - **Offline:** after the first visit a service worker keeps the game's files in your browser, so it opens instantly and works without a connection. Each release installs a fresh copy and removes the old one.
+- **Install as an app:** More → 📲 Install app adds IndiaScape to your desktop, Start menu or home screen with its own icon; it opens full screen and plays offline. On iPhone and iPad, the item explains how to use Share → Add to Home Screen. The game offers this once, after your first stamp or a few minutes of play.
 - **Lite mode:** a ⚡ toggle in the More menu lowers resolution and drops shadows, rain and some moving life. It switches on automatically on low-end devices and software-rendered or very small GPUs, when the browser asks to save data, or if the frame rate stays low (with an Undo). On sharp (high-DPI) screens a low frame rate first lowers the resolution a step at a time, so lite mode is only the last resort. With the system's reduce-motion setting on, the camera jumps to places instead of flying.
 - **Share links:** the address keeps track of the view, like Google Maps: `#@lat,lon,zoomz,bearingb[,place][,t=hour],s=season`. More → Copy link (or Share on phones) copies it, and opening the link restores the same spot, rotation, selected place, time and season.
 - **Postcards:** the 📸 button (above the map controls, or in More) renders the current view as a framed "Greetings from …" postcard PNG with labels and a stamp. You can download it or use your device's share sheet.
@@ -111,7 +113,10 @@ For a versioned build, download the site archive from [GitHub Releases](https://
 index.html              HUD markup (buttons, panels, minimap, cards)
 public/data/            Pre-built TopoJSON (states, outline, rivers, neighbours in map.topo.json)
 public/fonts/           Lilita One font + its OFL license
+public/icons/           App icon: icon.svg and the PNGs rendered from it (npm run icons)
+public/manifest.webmanifest  Web app manifest that makes the game installable
 scripts/build-data.mjs  Downloads and simplifies the source data (npm run data)
+scripts/build-icons.mjs Renders the PNG app icons from icon.svg with headless Edge (npm run icons)
 scripts/sw-plugin.mjs   Build step that writes dist/sw.js with the list of files to keep offline
 src/
   sw.js                 Service worker template: offline copy of the page, code, data and font
@@ -123,6 +128,7 @@ src/
   postcard.js           Postcard PNG rendering
   passport.js           Explorer passport stamps and collections
   cloud.js              Optional passport sync: Google sign-in and Drive app-data storage
+  install.js            Install as an app: held install prompt, iPhone/iPad hint, one-time offer
   spots.js              Tourist-spot categories shared by layers and passport
   citymode.js           City Explorer: zoomed-in city view with its tourist spots
   perf.js               Lite mode and frame-rate watchdog

@@ -1,10 +1,21 @@
 name: CI
 
+# Pull requests only: `main` is reached through reviewed PRs that already
+# passed, and the Pages workflow builds `main` again before deploying.
 on:
   pull_request:
-  push:
-    branches:
-      - main
+    # `ready_for_review` runs the checks when a draft PR is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
+  workflow_dispatch:
+
+# A new push to the same PR cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   NODE_VERSION: "24"
@@ -13,8 +24,13 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # One job, not one per gate: each job is billed as at least a whole minute
+  # and repeats checkout, setup and `npm ci`. Steps keep the gates readable.
+  verify:
+    # Draft PRs skip CI; manual runs have no PR and always run.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -26,28 +42,8 @@ jobs:
       # and unsorted imports, with annotations on the pull request.
       - name: Lint and format
         run: npx biome ci .
-
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
       - name: Unit tests
         run: npm test
-
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
       - name: Production build
         run: npm run build
       - name: Size budget
