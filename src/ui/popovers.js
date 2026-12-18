@@ -38,6 +38,14 @@ export function createPopovers({ scrim, onChange } = {}) {
     opener = trigger;
     it.onOpen?.();
     it.el.hidden = false;
+    if (visible(trigger)) {
+      // Grow out of the button that opened it. Measured with the opening animation paused, then restarted.
+      it.el.style.animation = 'none';
+      const a = trigger.getBoundingClientRect(),
+        b = it.el.getBoundingClientRect();
+      it.el.style.transformOrigin = `${((a.left + a.width / 2 - b.left) / b.width) * 100}% ${((a.top + a.height / 2 - b.top) / b.height) * 100}%`;
+      it.el.style.animation = '';
+    }
     setExpanded(id, true);
     if (scrim) scrim.hidden = false;
     const first = it.el.querySelector(FOCUSABLE);

@@ -16,6 +16,15 @@ Added, Changed, Removed, Fixed and Contributors.
 
 ### Changed
 
+- The floating controls are now see-through amber glass, in the spirit of
+  Apple's Liquid Glass: the search bar, top buttons, time chip, zoom and
+  compass buttons, menus, the phone bottom bar, the mini-map frame, tooltips,
+  messages and the info card's title. The map shows softly through them, menus
+  grow out of the button that opened them, and the glass turns warm at sunrise
+  and sunset and deep blue at night. Search, place details and passport pages
+  stay on parchment so they are easy to read. Lite mode, and the system
+  settings for less transparency, more contrast or forced colours, bring back
+  the solid panels.
 - Postcards carry the game's address in the footer, and sharing a postcard
   includes a link, so friends can find the map.
 - The More menu's GitHub item is now ⭐ Star on GitHub. After your third stamp

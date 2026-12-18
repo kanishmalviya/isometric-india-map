@@ -200,10 +200,12 @@
         <button type="button" class="card-close" id="card-close" title="Close">✕</button>
         <!-- biome-ignore lint/a11y/useHeadingContent: ui.js fills the title when a place is selected -->
         <div class="card-banner"><span class="card-icon" id="card-icon"></span><div><div class="card-kicker" id="card-kicker"></div><h2 id="card-title"></h2></div></div>
-        <div class="card-body" id="card-body"></div>
-        <button type="button" class="btn btn-gold" id="card-fly">Visit ➜</button>
-        <button type="button" class="btn" id="card-stamp-btn" title="Add this place to your explorer passport" hidden>🛂 Stamp</button>
-        <span class="card-stamp" id="card-stamp" title="In your explorer passport" hidden>🛂 Stamped</span>
+        <div class="card-main">
+          <div class="card-body" id="card-body"></div>
+          <button type="button" class="btn btn-gold" id="card-fly">Visit ➜</button>
+          <button type="button" class="btn" id="card-stamp-btn" title="Add this place to your explorer passport" hidden>🛂 Stamp</button>
+          <span class="card-stamp" id="card-stamp" title="In your explorer passport" hidden>🛂 Stamped</span>
+        </div>
       </div>
 
       <div id="tooltip" class="tooltip" hidden></div>

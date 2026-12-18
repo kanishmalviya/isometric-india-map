@@ -74,6 +74,7 @@ src/
   camera/controls.js    Pan, zoom, rotate, touch gestures, fly-to
   ui/ui.js              HUD: cards, search, minimap, layers, settings
   ui/labels.js          Zoom-aware HTML labels with collision culling
+  ui/glass.js           Liquid Glass HUD: time-of-day tint and the solid-panel fallback
   world/                Terrain, biomes, models, props, rivers, environment, life
   *.test.js             Unit tests, next to the module they cover
 ```
@@ -128,6 +129,12 @@ every load. Audio is the exception: musical variation is meant to differ.
 - Do not allocate in `update()` or the frame loop. Reuse vectors and arrays.
 - Anything expensive (particles, shadows, extra animated objects) must respect
   lite mode via `setLite(on)` and be wired through `perf.js`.
+- Glass HUD panels are listed in the Liquid Glass block at the end of
+  `style.css`, behind `:root:not(.no-glass)`, so lite mode and the
+  reduced-transparency, contrast and forced-colours settings get solid panels.
+  Put glass only on floating controls, never on map labels or text-heavy
+  content, and do not add SVG `url()` filters to `backdrop-filter`: they cost
+  about 30% of the frame rate.
 - Check the frame rate on a phone-sized viewport before and after a visual
   change.
 

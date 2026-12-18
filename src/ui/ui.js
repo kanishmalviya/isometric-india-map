@@ -15,6 +15,7 @@ import {
 import { REPO_URL, SITE_URL } from '../links.js';
 import { clueFor, nearestFirst, nextAward } from '../passport.js';
 import { createStarOffer } from '../star.js';
+import { setupGlass } from './glass.js';
 import { createPopovers } from './popovers.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +23,7 @@ const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const TIER = { national: ['National Capital', '👑'], capital: ['State Capital', '🏛️'], major: ['Major City', '🏙️'] };
 
-function setupWorld(env) {
+function setupWorld(env, onTint) {
   const slider = $('world-time'),
     clock = $('world-clock'),
     auto = $('world-auto'),
@@ -39,6 +40,7 @@ function setupWorld(env) {
     chip.setAttribute('aria-label', `Time and season: ${time}${season ? `, ${season}` : ''}. Change them`);
   }
   env.env.onHour = (h) => {
+    onTint(h);
     const m = Math.floor(h * 60) % 1440;
     if (m === shown) return;
     shown = m;
@@ -479,7 +481,7 @@ export function setupUI(ctx) {
   for (const id of LAYER_IDS) if (!layers[id]) onLayer(id, false);
   syncLayerControls();
   $('zoom-in').addEventListener('click', () => controls.zoomBy(2));
-  const syncWorld = setupWorld(ctx.env);
+  const syncWorld = setupWorld(ctx.env, setupGlass(ctx.perf));
   popovers.register('world', $('world-pop'), [$('world-chip'), $('nav-world')]);
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
