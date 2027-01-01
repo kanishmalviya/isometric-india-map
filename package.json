@@ -46,9 +46,9 @@
     "three": "0.187.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "mapshaper": "0.8.10",
-    "vite": "8.3.8",
+    "@biomejs/biome": "2.6.12",
+    "mapshaper": "0.8.38",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   }
 }
